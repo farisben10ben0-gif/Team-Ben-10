@@ -39,6 +39,10 @@ async function main() {
     r = await faris.req('POST', '/api/auth/register', { username: 'alzhrani.702.2', displayName: 'فارس', email: 'faris@test.local', password: 'faris-pass-1' });
     check('فارس alzhrani.702.2 registers with NO owner code field (dots in username) as bootstrap developer', r.status === 201 && r.j.bootstrap && r.j.user.role === 'developer' && r.j.user.verified, JSON.stringify(r.j));
     check('homepage has no owner-code field and no password-recovery UI', !homeText.includes('rg-owner') && !homeText.includes('owner-code') && !homeText.includes('forgot-form') && !homeText.includes('reset-form'));
+    const authSeg = homeText.slice(homeText.indexOf('function renderAuth'), homeText.indexOf('function navItems'));
+    check('v2.1 auth screen has NO feature badges (شات لحظي/توثيق رسمي/منشورات وهاشتاقات/رتب بإشراف المالكين)', !authSeg.includes('feature-chips') && !authSeg.includes('شات لحظي') && !authSeg.includes('توثيق رسمي') && !authSeg.includes('منشورات وهاشتاقات') && !authSeg.includes('رتب بإشراف المالكين'));
+    check('v2.1 premium auth: hero logo + sliding tabs + floating labels + pw toggle/meter', homeText.includes('auth-shell') && homeText.includes('auth-indicator') && homeText.includes('authField') && homeText.includes('pw-meter') && homeText.includes('togglePw'));
+    check('v2.1 auth keeps honest no-password-recovery note, registration fields only', authSeg.includes('لا توجد استعادة لكلمة المرور') && authSeg.includes('rg-name') && authSeg.includes('rg-user') && authSeg.includes('rg-email') && authSeg.includes('rg-pw'));
     const farisId = r.j.user.id;
     r = await faris.req('GET', '/api/me'); check('فارس canManageRanks=true', r.j.canManageRanks === true);
     check('session cookie httpOnly+SameSite=Lax', /HttpOnly/.test(faris.lastSetCookie) && /SameSite=Lax/.test(faris.lastSetCookie), faris.lastSetCookie);
@@ -87,6 +91,25 @@ async function main() {
     check('آدم (owner) sets rank: member_two -> developer', r.status === 200 && r.j.user.role === 'developer');
     check('non-owner developer cannot set ranks 403', (await m2.req('PATCH', `/api/admin/users/${m2.id}`, { role: 'member' })).status === 403);
     check('non-owner developer cannot promote member 403', (await m2.req('PATCH', `/api/admin/users/${m1.id}`, { role: 'developer' })).status === 403);
+    /* registration approval: ONLY فارس + آدم (rule from آدم) */
+    const plainId = (await faris.req('GET', '/api/admin/users')).j.users.find(u => u.username === 'plain_member').id;
+    check('pending member cannot log in or use site (403 login, 401 me/posts)', (await plain.req('POST', '/api/auth/login', { identifier: 'plain_member', password: 'member-pass-1' })).status === 403 && (await plain.req('GET', '/api/me')).status === 401 && (await plain.req('GET', '/api/posts')).status === 401);
+    check('moderator cannot approve registration 403', (await m1.req('POST', `/api/admin/users/${plainId}/approve`, {})).status === 403);
+    check('moderator cannot reject registration 403', (await m1.req('POST', `/api/admin/users/${plainId}/reject`, {})).status === 403);
+    check('non-owner developer cannot approve registration 403', (await m2.req('POST', `/api/admin/users/${plainId}/approve`, {})).status === 403);
+    check('non-owner developer cannot reject registration 403', (await m2.req('POST', `/api/admin/users/${plainId}/reject`, {})).status === 403);
+    check('non-owner developer cannot bypass via PATCH status=approved 403', (await m2.req('PATCH', `/api/admin/users/${plainId}`, { status: 'approved' })).status === 403);
+    check('moderator still sees pending list in admin users', (await m1.req('GET', '/api/admin/users')).j.users.some(u => u.username === 'plain_member' && u.status === 'pending'));
+    r = await adam.req('POST', `/api/admin/users/${plainId}/approve`, {});
+    check('آدم (owner) approves pending registration', r.status === 200);
+    check('approved member can now log in', (await plain.req('POST', '/api/auth/login', { identifier: 'plain_member', password: 'member-pass-1' })).status === 200);
+    const rej = new Client();
+    r = await rej.req('POST', '/api/auth/register', { username: 'pending_reject', displayName: 'طلب مرفوض', email: 'pending_reject@test.local', password: 'member-pass-1' });
+    check('new registration stays pending until فارس/آدم decide', r.status === 201 && r.j.pending === true);
+    const rejId = (await faris.req('GET', '/api/admin/users')).j.users.find(u => u.username === 'pending_reject').id;
+    r = await faris.req('POST', `/api/admin/users/${rejId}/reject`, {});
+    check('فارس (owner) rejects pending registration', r.status === 200);
+    check('rejected user cannot log in 403', (await rej.req('POST', '/api/auth/login', { identifier: 'pending_reject', password: 'member-pass-1' })).status === 403);
     r = await adam.req('PATCH', `/api/admin/users/${m2.id}`, { role: 'member' });
     check('آدم demotes non-owner developer back to member', r.status === 200 && r.j.user.role === 'member');
     r = await faris.req('PATCH', `/api/admin/users/${adamId}`, { role: 'developer' });
@@ -230,7 +253,7 @@ async function main() {
     const logoRes = await fetch(BASE + '/assets/logo.jpg');
     check('logo served jpeg with cache headers', logoRes.status === 200 && (logoRes.headers.get('content-type') || '').includes('image/jpeg') && (logoRes.headers.get('cache-control') || '').includes('max-age=86400'));
     r = await anon.req('GET', '/api/health');
-    check('health reports version 2.0.0', r.j.version === '2.0.0');
+    check('health reports version 2.1.0', r.j.version === '2.1.0');
 
     /* login rate limit (last: exhausts this IP bucket) */
     let got429 = false;

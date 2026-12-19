@@ -153,7 +153,7 @@ async function handleApi(req,res,url){
 
  // password recovery was removed by owner decision — these routes intentionally do not exist
  if(p==='/api/auth/forgot'||p==='/api/auth/reset') err(404,'المسار غير موجود');
- if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',version:'2.0.0',time:now()});
+ if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',version:'2.1.0',time:now()});
 
  /* ---- auth ---- */
  if(p==='/api/auth/register'&&method==='POST'){
@@ -172,17 +172,17 @@ async function handleApi(req,res,url){
    const user=db.prepare('SELECT * FROM users WHERE id=?').get(info.lastInsertRowid);
    if(first) setSetting('bootstrap_user_id',String(user.id));
    audit(user.id,first?'bootstrap_developer':'register_pending',username);
-   if(!first){ for(const a of db.prepare("SELECT id FROM users WHERE role IN ('developer','moderator') AND status='approved'").all()) notify(a.id,'registration','طلب انضمام جديد','@'+username); }
+   if(!first){ const owners=rankAdminList(); for(const a of db.prepare("SELECT id,username FROM users WHERE status='approved'").all()) if(owners.includes(a.username)) notify(a.id,'registration','طلب انضمام جديد بانتظار قبولك','@'+username); }
    if(first){ const csrf=createSession(res,user.id); return sendJson(res,201,{ok:true,bootstrap:true,csrf,user:meUser(user)}); }
-   return sendJson(res,201,{ok:true,pending:true,message:'تم إنشاء الحساب. طلبك بانتظار موافقة الإدارة، وستتمكن من الدخول بعد القبول.'});
+   return sendJson(res,201,{ok:true,pending:true,message:'تم إنشاء الحساب. طلبك بانتظار قبول فارس أو آدم، وستتمكن من الدخول بعد القبول.'});
  }
  if(p==='/api/auth/login'&&method==='POST'){
    rateLimit(ip,'login',20,10*60e3);
    const idf=cleanStr(body.identifier,120).toLowerCase(), password=String(body.password||'');
    const user=db.prepare('SELECT * FROM users WHERE username=? OR email=?').get(idf,idf);
    if(!user||!verifyPassword(password,user.password_hash)) err(401,'بيانات الدخول غير صحيحة');
-   if(user.status==='pending') err(403,'حسابك بانتظار موافقة الإدارة');
-   if(user.status==='rejected') err(403,'تم رفض طلب انضمامك. تواصل مع الإدارة');
+   if(user.status==='pending') err(403,'حسابك بانتظار قبول فارس أو آدم — لا دخول قبل القبول');
+   if(user.status==='rejected') err(403,'تم رفض طلب انضمامك من مالكي المقر');
    if(user.status==='banned') err(403,'هذا الحساب محظور');
    db.prepare('UPDATE users SET last_seen=? WHERE id=?').run(now(),user.id);
    const csrf=createSession(res,user.id); audit(user.id,'login',user.username);
@@ -482,10 +482,10 @@ async function handleApi(req,res,url){
    if(adminUser){
      const target=db.prepare('SELECT * FROM users WHERE id=?').get(Number(adminUser[1])); if(!target)err(404,'العضو غير موجود');
      const action=adminUser[3];
-     if(action==='approve'&&method==='POST'){ if(target.status!=='pending')err(400,'الحساب ليس بانتظار الموافقة');
+     if(action==='approve'&&method==='POST'){ if(!canManageRanks)err(403,'قبول طلبات الانضمام مقصور على فارس وآدم فقط'); if(target.status!=='pending')err(400,'الحساب ليس بانتظار الموافقة');
        db.prepare("UPDATE users SET status='approved' WHERE id=?").run(target.id); audit(uid,'approve_user',target.username); notify(target.id,'approved','تم قبول طلب انضمامك إلى TEAM BEN 10','');
        return sendJson(res,200,{ok:true}); }
-     if(action==='reject'&&method==='POST'){ if(isDev(target))err(403,'لا يمكن رفض مطور'); if(!isDev(user)&&isMod(target))err(403,'المشرف لا يدير مشرفاً آخر');
+     if(action==='reject'&&method==='POST'){ if(!canManageRanks)err(403,'رفض طلبات الانضمام مقصور على فارس وآدم فقط'); if(isDev(target)&&target.status==='approved')err(403,'لا يمكن رفض مطور معتمد');
        db.prepare("UPDATE users SET status='rejected' WHERE id=?").run(target.id); db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id); audit(uid,'reject_user',target.username);
        return sendJson(res,200,{ok:true}); }
      if(!action&&method==='PATCH'){
@@ -510,7 +510,7 @@ async function handleApi(req,res,url){
            db.prepare('UPDATE users SET muted_until=? WHERE id=?').run(mins?now()+mins*60e3:0,target.id); audit(uid,'mute',target.username+' '+mins+'m');
            notify(target.id,'mute',mins?'تم كتمك مؤقتاً':'تم رفع الكتم عنك',mins?mins+' دقيقة':''); }
          if(body.warn){ db.prepare('UPDATE users SET warnings=warnings+1 WHERE id=?').run(target.id); audit(uid,'warn',target.username); notify(target.id,'warning','تحذير من الإدارة',cleanStr(body.warnReason,300)); }
-         if(body.status!==undefined){ if(!isDev(user)&&!canManageRanks&&body.status==='banned')err(403,'الحظر النهائي للمطور فقط');
+         if(body.status!==undefined){ if(body.status==='approved'&&target.status!=='banned'&&!canManageRanks)err(403,'قبول طلبات الانضمام مقصور على فارس وآدم فقط'); if(!isDev(user)&&!canManageRanks&&body.status==='banned')err(403,'الحظر النهائي للمطور فقط');
            if(!['approved','banned'].includes(body.status))err(400,'حالة غير صالحة');
            if(target.id===uid)err(400,'لا تحظر نفسك');
            db.prepare('UPDATE users SET status=? WHERE id=?').run(body.status,target.id);

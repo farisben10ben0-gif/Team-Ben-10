@@ -64,6 +64,11 @@ function staticViewportChecks(reason){
   check('v2 reduced-motion accessibility', /prefers-reduced-motion:reduce/.test(html));
   check('v2 aria-current nav + skip link + focus-visible', /aria-current/.test(html)&&/skip-link/.test(html)&&/:focus-visible/.test(html));
   check('no owner-code field and no password-recovery UI in page', !/owner-code-box|rg-owner|forgot-form|reset-form/.test(html));
+  const authSeg=html.slice(html.indexOf('function renderAuth'),html.indexOf('function navItems'));
+  check('v2.1 auth: no feature badges on auth screen', !authSeg.includes('feature-chips')&&!authSeg.includes('شات لحظي')&&!authSeg.includes('توثيق رسمي')&&!authSeg.includes('منشورات وهاشتاقات')&&!authSeg.includes('رتب بإشراف المالكين'));
+  check('v2.1 auth: premium shell/hero/sliding tabs/floating labels', /auth-shell/.test(html)&&/auth-hero/.test(html)&&/auth-indicator/.test(html)&&/\.field label/.test(html)&&/pw-meter/.test(html));
+  check('v2.1 auth: mobile stacks hero above panel, no overflow guard', /@media\(max-width:820px\)\{[\s\S]*?\.auth-shell\{grid-template-columns:1fr/.test(html));
+  check('v2.1 approval UI: approve/reject buttons only for owners (canManageRanks)', html.includes("u.status==='pending'?(state.canManageRanks?")&&html.includes('بانتظار قبول فارس أو آدم'));
   check('v2 trending/stats UI uses real /api/stats', /api\/stats/.test(html)&&html.includes('هاشتاقات رائجة'));
   // JS syntax check of inline script
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
