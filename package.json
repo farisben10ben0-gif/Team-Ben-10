@@ -1,0 +1,1 @@
+{"description":"TEAM BEN 10 — ULTIMATE HQ PLATFORM (zero-dependency Node.js community site)","engines":{"node":">=22.5"},"name":"team-ben-10-hq","private":true,"scripts":{"start":"node server.js","test":"node test.js","test:devices":"node test-devices.js"},"version":"1.0.0"}
