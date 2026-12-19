@@ -48,18 +48,19 @@ function staticViewportChecks(reason){
   check('favicon points to logo', /rel="icon"[^>]*\/assets\/logo\.jpg/.test(html));
   check('no horizontal page scroll guard (overflow-x:hidden)', /overflow-x:hidden/.test(html));
   check('admin table scrolls inside wrapper', /\.table-wrap\{overflow-x:auto\}/.test(html));
-  check('chat bubble max-width constrained', /\.bubble\{max-width:min\(78%,560px\)/.test(html));
-  check('grids use auto-fit minmax (reflow on small screens)', /repeat\(auto-fit,minmax\(260px,1fr\)\)/.test(html)&&/repeat\(auto-fit,minmax\(150px,1fr\)\)/.test(html));
+  check('v3 chat message column max-width constrained', /\.msg-col\{[^}]*max-width:min\(76%,560px\)/.test(html));
+  check('grids use auto-fit minmax (reflow on small screens)', /repeat\(auto-fit,minmax\(260px,1fr\)\)/.test(html));
+  check('v3 compact stat strip grid (not giant stacked cards)', /\.stat-strip\{display:grid;grid-template-columns:repeat\(4,1fr\)/.test(html)&&/\.stat-strip\{grid-template-columns:repeat\(2,1fr\)/.test(html));
   for(const vp of viewports){
     if(vp.width<=820){
       check(vp.name+' (static): <=820px breakpoint hides sidebar, shows bottom nav', /@media\(max-width:820px\)/.test(html)&&/\.sidebar\{display:none\}/.test(html)&&/\.bottom-nav\{display:flex/.test(html));
-      check(vp.name+' (static): main has bottom padding for nav + chat height adapts', /padding:16px 13px 96px/.test(html)&&/\.chat-box\{height:calc\(100dvh - 250px\)\}/.test(html));
+      check(vp.name+' (static): main has bottom padding for nav + chat height adapts', /padding:16px 13px 104px/.test(html)&&/\.chat-shell\{height:calc\(100dvh - 238px\)/.test(html));
     } else {
-      check(vp.name+' (static): sidebar layout 250px+1fr, bottom nav hidden by default', /grid-template-columns:250px 1fr/.test(html)&&/\.bottom-nav\{display:none\}/.test(html));
+      check(vp.name+' (static): sidebar layout 258px+1fr, bottom nav hidden by default', /grid-template-columns:258px minmax\(0,1fr\)/.test(html)&&/\.bottom-nav\{display:none\}/.test(html));
     }
-    check(vp.name+' (static): content max-width + min-width:0 prevents blowout', /max-width:1060px/.test(html)&&/\.main\{[^}]*min-width:0/.test(html));
+    check(vp.name+' (static): content max-width + min-width:0 prevents blowout', /max-width:1080px/.test(html)&&/\.main\{[^}]*min-width:0/.test(html));
   }
-  check('v2 premium hero + global search present', /class="card hero/.test(html)&&/global-search/.test(html)&&/api\/search/.test(html));
+  check('v3 HQ hero + global search present', /hq-hero/.test(html)&&/global-search/.test(html)&&/api\/search/.test(html));
   check('v2 skeleton loading + empty states present', /skeletonCards/.test(html)&&/emptyState/.test(html)&&/@keyframes shimmer/.test(html));
   check('v2 reduced-motion accessibility', /prefers-reduced-motion:reduce/.test(html));
   check('v2 aria-current nav + skip link + focus-visible', /aria-current/.test(html)&&/skip-link/.test(html)&&/:focus-visible/.test(html));
@@ -68,8 +69,17 @@ function staticViewportChecks(reason){
   check('v2.1 auth: no feature badges on auth screen', !authSeg.includes('feature-chips')&&!authSeg.includes('شات لحظي')&&!authSeg.includes('توثيق رسمي')&&!authSeg.includes('منشورات وهاشتاقات')&&!authSeg.includes('رتب بإشراف المالكين'));
   check('v2.1 auth: premium shell/hero/sliding tabs/floating labels', /auth-shell/.test(html)&&/auth-hero/.test(html)&&/auth-indicator/.test(html)&&/\.field label/.test(html)&&/pw-meter/.test(html));
   check('v2.1 auth: mobile stacks hero above panel, no overflow guard', /@media\(max-width:820px\)\{[\s\S]*?\.auth-shell\{grid-template-columns:1fr/.test(html));
-  check('v2.1 approval UI: approve/reject buttons only for owners (canManageRanks)', html.includes("u.status==='pending'?(state.canManageRanks?")&&html.includes('بانتظار قبول فارس أو آدم'));
+  check('v3 approval UI: approve/reject only for owners (canManageRanks)', html.includes('state.canManageRanks?')&&html.includes('بانتظار قبول فارس أو آدم')&&html.includes('لا صلاحية قبول لحسابك'));
   check('v2 trending/stats UI uses real /api/stats', /api\/stats/.test(html)&&html.includes('هاشتاقات رائجة'));
+  check('v3 unified SVG icon system, no emoji nav', /const ICONS=/.test(html)&&/function icon\(name/.test(html)&&!html.includes("['chat','💬']"));
+  check('v3 mobile appbar + 5-item bottom nav + more sheet', /class="appbar"/.test(html)&&/openMoreSheet/.test(html)&&/sheet-grid/.test(html));
+  check('v3 chat append-only SSE + dedupe + optimistic send', /appendMessage/.test(html)&&/clientMsgId/.test(html)&&/chatSeen/.test(html)&&!/addEventListener\('chat',\(\)=>\{if\(state.view==='chat'\)renderShell/.test(html));
+  check('v3 connection status + dm_read + presence handling', /connPill/.test(html)&&/dm_read/.test(html)&&/addEventListener\('presence'/.test(html));
+  check('v3 DM conversation list with unread badges + mobile thread toggle', /conv-item/.test(html)&&/c\.unread/.test(html)&&/show-thread/.test(html));
+  check('v3 custom modals replace native prompt/confirm', /function askText/.test(html)&&/function askConfirm/.test(html)&&!html.includes('prompt(')&&!html.includes('confirm('));
+  check('v3 admin tabbed panel', /admin-tabs/.test(html)&&/state\.adminTab/.test(html)&&html.includes('طلبات الانضمام'));
+  check('v3 profile stats + followers/following lists', /profile-stats/.test(html)&&/followersList/.test(html)&&/followingList/.test(html));
+  check('v3 load-older pagination UI', /loadOlderChat/.test(html)&&/hasMore/.test(html));
   // JS syntax check of inline script
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
   let syntaxOk=true; for(const sc of scripts){ try{ new Function(sc); }catch(e){ syntaxOk=false; console.log('JS syntax error:',e.message); } }

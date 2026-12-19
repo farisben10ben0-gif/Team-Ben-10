@@ -253,7 +253,124 @@ async function main() {
     const logoRes = await fetch(BASE + '/assets/logo.jpg');
     check('logo served jpeg with cache headers', logoRes.status === 200 && (logoRes.headers.get('content-type') || '').includes('image/jpeg') && (logoRes.headers.get('cache-control') || '').includes('max-age=86400'));
     r = await anon.req('GET', '/api/health');
-    check('health reports version 2.1.0', r.j.version === '2.1.0');
+    check('health reports version 3.0.0', r.j.version === '3.0.0');
+
+
+    /* ===== v3: chat reliability, DM read state, pagination, presence, profile, admin ===== */
+    async function openEvents(client) {
+      const ctrl = new AbortController();
+      const res = await fetch(BASE + '/api/events', { headers: { Cookie: client.cookie }, signal: ctrl.signal });
+      if (res.status !== 200) throw new Error('SSE connect ' + res.status);
+      let buf = ''; const reader = res.body.getReader(); const dec = new TextDecoder();
+      (async () => { try { while (true) { const { done, value } = await reader.read(); if (done) break; buf += dec.decode(value, { stream: true }); } } catch {} })();
+      return { get text() { return buf; }, clear() { buf = ''; }, close() { ctrl.abort(); } };
+    }
+    /* clientMsgId dedupe (public chat) */
+    r = await m1.req('POST', '/api/chat', { body: 'رسالة منع التكرار فحص', clientMsgId: 'v3-chat-dedupe-1' });
+    check('v3 chat send echoes clientMsgId + readAt:null + deduped:false', r.status === 201 && r.j.deduped === false && r.j.message.clientMsgId === 'v3-chat-dedupe-1' && r.j.message.readAt === null && r.j.message.sender.id === m1.id, JSON.stringify(r.j));
+    const dedupeId = r.j.message.id;
+    r = await m1.req('POST', '/api/chat', { body: 'رسالة منع التكرار فحص', clientMsgId: 'v3-chat-dedupe-1' });
+    check('v3 duplicate clientMsgId returns same id with deduped:true (200)', r.status === 200 && r.j.deduped === true && r.j.message.id === dedupeId, JSON.stringify(r.j));
+    r = await m1.req('GET', '/api/chat?q=' + encodeURIComponent('منع التكرار'));
+    check('v3 dedupe created no duplicate row', r.j.messages.filter(m => m.id === dedupeId).length === 1 && r.j.messages.length === 1, JSON.stringify(r.j.messages.map(m => m.id)));
+    check('v3 clientMsgId >64 chars rejected 400', (await m1.req('POST', '/api/chat', { body: 'x', clientMsgId: 'a'.repeat(65) })).status === 400);
+    check('v3 non-string clientMsgId rejected 400', (await m1.req('POST', '/api/chat', { body: 'x', clientMsgId: 12345 })).status === 400);
+    r = await m2.req('POST', '/api/chat', { body: 'نفس المفتاح من مرسل آخر', clientMsgId: 'v3-chat-dedupe-1' });
+    check('v3 same clientMsgId from another sender is a distinct message', r.status === 201 && r.j.message.id !== dedupeId);
+    /* chat pagination + search */
+    for (let i = 1; i <= 3; i++) await m1.req('POST', '/api/chat', { body: 'صفحة فحص ' + i, clientMsgId: 'v3-page-' + i });
+    r = await m1.req('GET', '/api/chat?limit=2');
+    check('v3 chat limit=2 returns latest 2 ascending with hasMore+nextBefore', r.j.messages.length === 2 && r.j.hasMore === true && r.j.nextBefore === r.j.messages[0].id && r.j.messages[0].id < r.j.messages[1].id, JSON.stringify(r.j.messages.map(m => m.id)));
+    const page1Ids = r.j.messages.map(m => m.id);
+    r = await m1.req('GET', '/api/chat?limit=2&before=' + r.j.nextBefore);
+    check('v3 chat before-pagination returns older page, no overlap', r.j.messages.length === 2 && r.j.messages.every(m => m.id < page1Ids[0]) && r.j.hasMore === true, JSON.stringify(r.j.messages.map(m => m.id)));
+    r = await m1.req('GET', '/api/chat?before=1');
+    check('v3 chat before=1 returns empty with hasMore:false', r.j.messages.length === 0 && r.j.hasMore === false);
+    r = await m1.req('GET', '/api/chat?limit=2&q=' + encodeURIComponent('صفحة فحص'));
+    check('v3 chat search + pagination (3 matches, limit 2, hasMore)', r.j.messages.length === 2 && r.j.hasMore === true);
+    check('v3 invalid before rejected 400', (await m1.req('GET', '/api/chat?before=abc')).status === 400);
+    /* DM dedupe + unread counts + read marking + dm_read event */
+    const m2Events = await openEvents(m2); await sleep(200); m2Events.clear();
+    r = await m2.req('POST', `/api/dm/${m1.id}`, { body: 'رسالة خاصة منع تكرار فحص', clientMsgId: 'v3-dm-dedupe-1' });
+    check('v3 DM send with clientMsgId', r.status === 201 && r.j.message.clientMsgId === 'v3-dm-dedupe-1');
+    const dmDedupeId = r.j.message.id;
+    r = await m2.req('POST', `/api/dm/${m1.id}`, { body: 'رسالة خاصة منع تكرار فحص', clientMsgId: 'v3-dm-dedupe-1' });
+    check('v3 DM duplicate clientMsgId deduped to same id', r.status === 200 && r.j.deduped === true && r.j.message.id === dmDedupeId);
+    r = await m1.req('GET', '/api/me');
+    check('v3 /api/me dmUnread=1 after one unread DM', r.j.dmUnread === 1 && r.j.unreadTotal === r.j.unread + 1, JSON.stringify({ dmUnread: r.j.dmUnread, unread: r.j.unread }));
+    r = await m1.req('GET', '/api/dm/conversations');
+    const convM2 = r.j.conversations.find(c => c.member && c.member.id === m2.id);
+    check('v3 /api/dm/conversations unread+lastMessage+member+totalUnread', !!convM2 && convM2.unread === 1 && convM2.unreadCount === 1 && convM2.lastMessage.id === dmDedupeId && convM2.last.id === dmDedupeId && r.j.totalUnread === 1, JSON.stringify(convM2 && { unread: convM2.unread, total: r.j.totalUnread }));
+    r = await m1.req('GET', '/api/dm');
+    check('v3 legacy GET /api/dm still works with last+unread fields', r.status === 200 && r.j.conversations.some(c => c.member.id === m2.id && c.last && c.unread === 1));
+    r = await m2.req('GET', '/api/dm/conversations');
+    check('v3 DM conversations privacy: no leak of m1-faris DM', !JSON.stringify(r.j).includes('سرية-فحص'));
+    r = await m1.req('GET', `/api/dm/${m2.id}`);
+    check('v3 opening DM thread marks incoming read (readAt set, unread 0)', r.j.messages.filter(m => m.id === dmDedupeId).length === 1 && r.j.messages.find(m => m.id === dmDedupeId).readAt > 0 && r.j.unread === 0 && r.j.dmUnread === 0 && r.j.hasMore === false, JSON.stringify(r.j.messages.map(m => [m.id, m.readAt])));
+    await sleep(300);
+    check('v3 sender receives dm_read SSE event with readerId', m2Events.text.includes('event: dm_read') && m2Events.text.includes('"readerId":' + m1.id), m2Events.text.slice(-300));
+    m2Events.close();
+    r = await m1.req('GET', '/api/me');
+    check('v3 dmUnread back to 0 after reading thread', r.j.dmUnread === 0);
+    r = await m1.req('GET', '/api/dm/conversations');
+    check('v3 conversation unread cleared after reading', r.j.conversations.find(c => c.member.id === m2.id).unread === 0 && r.j.totalUnread === 0);
+    r = await m2.req('GET', `/api/dm/${m1.id}`);
+    check('v3 sender thread view shows readAt receipt on own message', r.j.messages.find(m => m.id === dmDedupeId).readAt > 0);
+    /* DM pagination + search + unread accumulation */
+    await m2.req('POST', `/api/dm/${m1.id}`, { body: 'بحث خاص فحص 1', clientMsgId: 'v3-dm-page-1' });
+    await m2.req('POST', `/api/dm/${m1.id}`, { body: 'بحث خاص فحص 2', clientMsgId: 'v3-dm-page-2' });
+    r = await m1.req('GET', '/api/me');
+    check('v3 dmUnread accumulates to 2', r.j.dmUnread === 2, 'dmUnread=' + r.j.dmUnread);
+    r = await m1.req('GET', `/api/dm/${m2.id}?limit=1`);
+    check('v3 DM thread limit=1 latest page hasMore, opening marks all read', r.j.messages.length === 1 && r.j.hasMore === true && r.j.dmUnread === 0, JSON.stringify(r.j.messages.map(m => m.id)));
+    const dmNextBefore = r.j.nextBefore;
+    r = await m1.req('GET', `/api/dm/${m2.id}?limit=1&before=` + dmNextBefore);
+    check('v3 DM before-pagination returns older message only', r.j.messages.length === 1 && r.j.messages[0].id < dmNextBefore);
+    r = await m1.req('GET', `/api/dm/${m2.id}?q=` + encodeURIComponent('بحث خاص'));
+    check('v3 DM thread search finds both messages', r.j.messages.length === 2 && r.j.hasMore === false);
+    /* presence privacy over SSE */
+    await m2.req('PATCH', '/api/me', { privacy: { showOnline: false } });
+    const observer = await openEvents(faris); await sleep(250); observer.clear();
+    const hidden = await openEvents(m2); await sleep(450); hidden.close(); await sleep(300);
+    check('v3 presence not leaked for showOnline=false (connect+disconnect)', !observer.text.includes('"userId":' + m2.id), observer.text.slice(-300));
+    await m2.req('PATCH', '/api/me', { privacy: { showOnline: true } }); await sleep(150); observer.clear();
+    const visible = await openEvents(m2); await sleep(450);
+    check('v3 presence broadcast online:true when showOnline allowed', observer.text.includes('event: presence') && observer.text.includes('"userId":' + m2.id) && observer.text.includes('"online":true'), observer.text.slice(-300));
+    visible.close(); await sleep(400);
+    check('v3 presence broadcast online:false on last disconnect', observer.text.includes('"online":false'), observer.text.slice(-300));
+    observer.close();
+    /* profile fields */
+    r = await m2.req('GET', '/api/members/member_one');
+    check('v3 profile member counts/joined/verified/role/online', r.j.member.postsCount >= 1 && typeof r.j.member.commentsCount === 'number' && r.j.member.joinedAt === r.j.member.createdAt && r.j.member.verified === true && r.j.member.role === 'moderator' && typeof r.j.member.online === 'boolean' && r.j.member.followers >= 1, JSON.stringify(r.j.member).slice(0, 300));
+    check('v3 profile stats + followers/following lists, no email leak', r.j.stats.posts === r.j.member.postsCount && r.j.stats.followers === r.j.member.followers && r.j.followersList.some(u => u.username === 'member_two') && Array.isArray(r.j.followingList) && !JSON.stringify(r.j).includes('@test.local'));
+    /* admin overview + content */
+    r = await faris.req('GET', '/api/admin/overview');
+    check('v3 admin overview pendingCount/openReports/totals/recentAudit', r.j.pendingCount === r.j.stats.pending && r.j.openReports === r.j.stats.openReports && r.j.totals.members === r.j.stats.members && Array.isArray(r.j.recentAudit) && r.j.recentAudit.length >= 1 && r.j.audit.length === r.j.recentAudit.length && r.j.stats.totalUsers >= r.j.stats.members && r.j.stats.dms >= 1, JSON.stringify(r.j.stats));
+    r = await m1.req('GET', '/api/admin/overview');
+    check('v3 moderator overview has no audit log (dev/owner only)', r.status === 200 && r.j.recentAudit === undefined && r.j.audit === undefined);
+    r = await faris.req('GET', '/api/admin/content?limit=5');
+    check('v3 admin content posts+comments+chatMessages+counts, DMs never exposed', Array.isArray(r.j.posts) && Array.isArray(r.j.comments) && r.j.chatMessages.length === r.j.messages.length && r.j.messages.every(m => m.channel === 'public') && r.j.counts.posts >= 3 && r.j.counts.messages >= 5 && !JSON.stringify(r.j).includes('سرية-فحص') && !JSON.stringify(r.j).includes('رسالة خاصة منع تكرار'), JSON.stringify(r.j.counts));
+    /* additive migration: boot on a pre-v3 messages table (no client_msg_id/read_at) */
+    {
+      const { DatabaseSync } = require('node:sqlite');
+      const oldDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tb10-mig-'));
+      const oldDb = new DatabaseSync(path.join(oldDir, 'team-ben-10.db'));
+      oldDb.exec(`CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, sender_id INTEGER NOT NULL, recipient_id INTEGER, body TEXT DEFAULT '', image TEXT DEFAULT '', reply_to INTEGER, pinned INTEGER DEFAULT 0, deleted INTEGER DEFAULT 0, created_at INTEGER NOT NULL, edited_at INTEGER);
+        INSERT INTO messages(channel,sender_id,body,created_at) VALUES('public',999,'رسالة قديمة قبل الترحيل',123);`);
+      oldDb.close();
+      const mig = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: '18766', DATA_DIR: oldDir, RANK_ADMIN_USERNAMES: 'l2b.l,alzhrani.702.2' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      try {
+        const B2 = 'http://127.0.0.1:18766';
+        for (let i = 0; i < 50; i++) { try { const h = await fetch(B2 + '/api/health'); if (h.ok) break; } catch {} await sleep(200); }
+        const reg = await fetch(B2 + '/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'alzhrani.702.2', displayName: 'فارس', email: 'mig@test.local', password: 'mig-pass-123' }) });
+        const regJ = await reg.json(); const cookie = (reg.headers.get('set-cookie') || '').match(/tb10_session=[^;]*/)[0];
+        const chatRes = await fetch(B2 + '/api/chat', { headers: { Cookie: cookie } }); const chatJ = await chatRes.json();
+        check('v3 migration preserves pre-v3 message row (clientMsgId null)', chatJ.messages.some(m => m.body === 'رسالة قديمة قبل الترحيل' && m.clientMsgId === null && m.readAt === null), JSON.stringify(chatJ.messages));
+        const sendMig = () => fetch(B2 + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie, 'x-csrf': regJ.csrf }, body: JSON.stringify({ body: 'بعد الترحيل', clientMsgId: 'mig-1' }) });
+        const first = await (await sendMig()).json(); const second = await (await sendMig()).json();
+        check('v3 dedupe works on migrated DB', first.deduped === false && second.deduped === true && first.message.id === second.message.id);
+      } finally { mig.kill('SIGTERM'); await sleep(200); fs.rmSync(oldDir, { recursive: true, force: true }); }
+    }
 
     /* login rate limit (last: exhausts this IP bucket) */
     let got429 = false;

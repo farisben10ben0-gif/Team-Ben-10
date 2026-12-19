@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id 
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL);
 `);
+/* additive migrations only (v3): never drop/wipe — safe on the production DB */
+function ensureColumn(table,column,ddl){ const cols=db.prepare(`PRAGMA table_info(${table})`).all().map(r=>r.name); if(!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`); }
+ensureColumn('messages','client_msg_id','client_msg_id TEXT'); // client-generated idempotency key for chat/DM sends
+ensureColumn('messages','read_at','read_at INTEGER');           // DM read receipts (null = unread)
 /* performance indexes (safe, idempotent — added in v2 upgrade) */
 db.exec(`
 CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id,id DESC);
@@ -51,6 +55,9 @@ CREATE INDEX IF NOT EXISTS idx_likes_post ON likes(post_id);
 CREATE INDEX IF NOT EXISTS idx_users_status_seen ON users(status,last_seen DESC);
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status,id DESC);
 CREATE INDEX IF NOT EXISTS idx_ai_user ON ai_messages(user_id,id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_client_msg ON messages(sender_id,client_msg_id) WHERE client_msg_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_messages_dm_unread ON messages(channel,recipient_id,read_at,id);
+CREATE INDEX IF NOT EXISTS idx_messages_dm_pair ON messages(channel,sender_id,recipient_id,id DESC);
 `);
 const now = () => Date.now();
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -85,7 +92,17 @@ function postView(p,viewerId){ const author=db.prepare('SELECT * FROM users WHER
  return {id:p.id,body:p.body,images:JSON.parse(p.images||'[]'),hashtags:p.hashtags,official:!!p.official,createdAt:p.created_at,editedAt:p.edited_at,author:publicUser(author,viewerId),likes,comments,liked:!!db.prepare('SELECT 1 FROM likes WHERE post_id=? AND user_id=?').get(p.id,viewerId),saved:!!db.prepare('SELECT 1 FROM saves WHERE post_id=? AND user_id=?').get(p.id,viewerId),shared}; }
 function msgView(m,viewerId){ const sender=db.prepare('SELECT * FROM users WHERE id=?').get(m.sender_id);
  let reply=null; if(m.reply_to){ const r=db.prepare('SELECT * FROM messages WHERE id=?').get(m.reply_to); if(r) reply={id:r.id,body:r.deleted?'':r.body,sender:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(r.sender_id),viewerId)}; }
- return {id:m.id,channel:m.channel,body:m.deleted?'':m.body,image:m.deleted?'':m.image,deleted:!!m.deleted,pinned:!!m.pinned,createdAt:m.created_at,editedAt:m.edited_at,sender:publicUser(sender,viewerId),recipientId:m.recipient_id,reply}; }
+ return {id:m.id,channel:m.channel,body:m.deleted?'':m.body,image:m.deleted?'':m.image,deleted:!!m.deleted,pinned:!!m.pinned,createdAt:m.created_at,editedAt:m.edited_at,sender:publicUser(sender,viewerId),recipientId:m.recipient_id,reply,clientMsgId:m.client_msg_id||null,readAt:m.read_at||null}; }
+function validClientMsgId(body){ const v=body?body.clientMsgId:undefined; if(v===undefined||v===null||v==='') return null;
+ if(typeof v!=='string'||v.length>64||/[\u0000-\u001f\u007f]/.test(v)) err(400,'clientMsgId غير صالح (نص حتى 64 حرفاً)');
+ return v; }
+function findClientMsg(senderId,clientMsgId){ return clientMsgId?db.prepare('SELECT * FROM messages WHERE sender_id=? AND client_msg_id=?').get(senderId,clientMsgId):null; }
+function dmUnreadCount(userId){ return db.prepare("SELECT COUNT(*) c FROM messages WHERE channel='dm' AND recipient_id=? AND read_at IS NULL AND deleted=0").get(userId).c; }
+function showOnlineUser(u){ try{ return JSON.parse(u.privacy||'{}').showOnline!==false; }catch{ return true; } }
+function pageParams(url,defaultLimit){ const rawBefore=url.searchParams.get('before'); const rawLimit=url.searchParams.get('limit');
+ let before=null; if(rawBefore!==null&&rawBefore!==''){ if(!/^\d+$/.test(rawBefore)||Number(rawBefore)<1) err(400,'before غير صالح'); before=Number(rawBefore); }
+ let limit=defaultLimit; if(rawLimit!==null&&rawLimit!==''){ if(!/^\d+$/.test(rawLimit)) err(400,'limit غير صالح'); limit=Math.max(1,Math.min(Number(rawLimit),200)); }
+ return {before,limit}; }
 function mentions(text,fromUser,type,title){ const names=[...String(text).matchAll(/@([a-zA-Z0-9_.]{3,30})/g)].map(m=>m[1].toLowerCase().replace(/\.+$/,'')); for(const n of new Set(names)){ const u=db.prepare('SELECT * FROM users WHERE lower(username)=?').get(n); if(u&&u.id!==fromUser.id) notify(u.id,type,title,'@'+fromUser.username); } }
 function checkMuted(u){ if(u.muted_until>now()) err(403,'أنت مكتوم مؤقتاً حتى '+new Date(u.muted_until).toISOString()); }
 const isMod=u=>u.role==='moderator'||u.role==='developer';
@@ -153,7 +170,7 @@ async function handleApi(req,res,url){
 
  // password recovery was removed by owner decision — these routes intentionally do not exist
  if(p==='/api/auth/forgot'||p==='/api/auth/reset') err(404,'المسار غير موجود');
- if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',version:'2.1.0',time:now()});
+ if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',version:'3.0.0',time:now()});
 
  /* ---- auth ---- */
  if(p==='/api/auth/register'&&method==='POST'){
@@ -193,10 +210,13 @@ async function handleApi(req,res,url){
  /* ---- realtime SSE ---- */
  if(p==='/api/events'&&method==='GET'){ const a=requireAuth(req);
    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache',Connection:'keep-alive','X-Content-Type-Options':'nosniff'});
-   res.write('event: hello\ndata: {}\n\n'); const client={res,userId:a.user.id}; sseClients.add(client);
-   db.prepare('UPDATE users SET last_seen=? WHERE id=?').run(now(),a.user.id); broadcast(null,'presence',{userId:a.user.id,online:true});
+   res.write('event: hello\ndata: {}\n\n'); const client={res,userId:a.user.id}; const firstClient=!onlineIds().has(a.user.id); sseClients.add(client);
+   db.prepare('UPDATE users SET last_seen=? WHERE id=?').run(now(),a.user.id);
+   if(firstClient&&showOnlineUser(a.user)) broadcast(null,'presence',{userId:a.user.id,username:a.user.username,online:true});
    const ping=setInterval(()=>{ try{res.write(': ping\n\n');}catch{} },25000);
-   req.on('close',()=>{ clearInterval(ping); sseClients.delete(client); broadcast(null,'presence',{userId:a.user.id,online:onlineIds().has(a.user.id)}); });
+   req.on('close',()=>{ clearInterval(ping); sseClients.delete(client);
+     if(!onlineIds().has(a.user.id)){ const fresh=db.prepare('SELECT * FROM users WHERE id=?').get(a.user.id);
+       if(fresh&&showOnlineUser(fresh)) broadcast(null,'presence',{userId:a.user.id,username:fresh.username,online:false}); } });
    return;
  }
 
@@ -205,7 +225,8 @@ async function handleApi(req,res,url){
  const uid=user.id;
 
  if(p==='/api/me'&&method==='GET'){ const unread=db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0').get(uid).c;
-   return sendJson(res,200,{user:meUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid)),csrf:sessionUser(req).session.csrf,unread,
+   const dmUnread=dmUnreadCount(uid);
+   return sendJson(res,200,{user:meUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid)),csrf:sessionUser(req).session.csrf,unread,dmUnread,unreadTotal:unread+dmUnread,
      site:{name:getSetting('site_name','TEAM BEN 10'),welcome:getSetting('welcome',''),registrationOpen:getSetting('registration_open','1')==='1'},
      services:{aiExternal:!!process.env.AI_API_KEY,imageGeneration:false,passwordRecovery:false},
      canManageRanks:canManageRanksUser(user),
@@ -222,7 +243,9 @@ async function handleApi(req,res,url){
    if(body.notifPrefs!==undefined){ fields.push('notif_prefs=?'); vals.push(JSON.stringify(body.notifPrefs).slice(0,2000)); }
    if(body.onboarded!==undefined){ fields.push('onboarded=?'); vals.push(body.onboarded?1:0); }
    if(fields.length){ db.prepare(`UPDATE users SET ${fields.join(',')} WHERE id=?`).run(...vals,uid); }
-   return sendJson(res,200,{ok:true,user:meUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid))});
+   const freshMe=db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+   if(body.privacy!==undefined) broadcast(null,'presence',{userId:uid,username:freshMe.username,online:showOnlineUser(freshMe)&&onlineIds().has(uid)});
+   return sendJson(res,200,{ok:true,user:meUser(freshMe)});
  }
  if(p==='/api/me/password'&&method==='POST'){
    if(!verifyPassword(String(body.current||''),user.password_hash)) err(401,'كلمة المرور الحالية غير صحيحة');
@@ -287,7 +310,7 @@ async function handleApi(req,res,url){
        likesReceived:db.prepare('SELECT COUNT(*) c FROM likes l JOIN posts p ON p.id=l.post_id WHERE p.author_id=?').get(uid).c,
        followers:db.prepare('SELECT COUNT(*) c FROM follows WHERE followee_id=?').get(uid).c,
        following:db.prepare('SELECT COUNT(*) c FROM follows WHERE follower_id=?').get(uid).c,
-       unread:db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0').get(uid).c}});
+       unread:db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0').get(uid).c,dmUnread:dmUnreadCount(uid)}});
  }
  if(p==='/api/search'&&method==='GET'){
    rateLimit(ip,'search'+uid,120,60e3);
@@ -375,7 +398,13 @@ async function handleApi(req,res,url){
  const memberMatch=p.match(/^\/api\/members\/([a-z0-9_.]+)$/);
  if(memberMatch&&method==='GET'){ const u=db.prepare("SELECT * FROM users WHERE username=? AND status='approved'").get(memberMatch[1]); if(!u)err(404,'العضو غير موجود');
    const posts=db.prepare('SELECT * FROM posts WHERE author_id=? ORDER BY id DESC LIMIT 30').all(u.id).map(x=>postView(x,uid));
-   return sendJson(res,200,{member:publicUser(u,uid),posts}); }
+   const postsCount=db.prepare('SELECT COUNT(*) c FROM posts WHERE author_id=?').get(u.id).c;
+   const commentsCount=db.prepare('SELECT COUNT(*) c FROM comments WHERE author_id=?').get(u.id).c;
+   const likesReceived=db.prepare('SELECT COUNT(*) c FROM likes l JOIN posts p ON p.id=l.post_id WHERE p.author_id=?').get(u.id).c;
+   const member={...publicUser(u,uid),postsCount,commentsCount,joinedAt:u.created_at};
+   const followersList=db.prepare("SELECT u.* FROM follows f JOIN users u ON u.id=f.follower_id WHERE f.followee_id=? AND u.status='approved' ORDER BY u.username LIMIT 50").all(u.id).map(x=>publicUser(x,uid));
+   const followingList=db.prepare("SELECT u.* FROM follows f JOIN users u ON u.id=f.followee_id WHERE f.follower_id=? AND u.status='approved' ORDER BY u.username LIMIT 50").all(u.id).map(x=>publicUser(x,uid));
+   return sendJson(res,200,{member,posts,stats:{posts:postsCount,comments:commentsCount,followers:member.followers,following:member.following,likesReceived},followersList,followingList}); }
  const followMatch=p.match(/^\/api\/members\/(\d+)\/follow$/);
  if(followMatch&&method==='POST'){ const target=Number(followMatch[1]); if(target===uid)err(400,'لا يمكنك متابعة نفسك');
    const t=db.prepare("SELECT * FROM users WHERE id=? AND status='approved'").get(target); if(!t)err(404,'العضو غير موجود');
@@ -386,50 +415,85 @@ async function handleApi(req,res,url){
 
  /* ---- chat + DM ---- */
  if(p==='/api/chat'&&method==='GET'){ const q=cleanStr(url.searchParams.get('q'),80).toLowerCase();
-   let rows=db.prepare("SELECT * FROM messages WHERE channel='public' ORDER BY pinned DESC, id DESC LIMIT 150").all().reverse();
-   if(q) rows=rows.filter(m=>!m.deleted&&m.body.toLowerCase().includes(q));
+   const {before,limit}=pageParams(url,150);
+   const cond=["channel='public'"]; const args=[];
+   if(before){ cond.push('id<?'); args.push(before); }
+   if(q){ cond.push('deleted=0 AND instr(lower(body),?)>0'); args.push(q); }
+   const rowsDesc=db.prepare(`SELECT * FROM messages WHERE ${cond.join(' AND ')} ORDER BY id DESC LIMIT ?`).all(...args,limit+1);
+   const hasMore=rowsDesc.length>limit; const rows=rowsDesc.slice(0,limit).reverse();
    const pinned=db.prepare("SELECT * FROM messages WHERE channel='public' AND pinned=1 AND deleted=0 ORDER BY id DESC LIMIT 5").all();
-   return sendJson(res,200,{messages:rows.map(m=>msgView(m,uid)),pinned:pinned.map(m=>msgView(m,uid))}); }
- if(p==='/api/chat'&&method==='POST'){ checkMuted(user); rateLimit(ip,'chat'+uid,120,60e3);
+   return sendJson(res,200,{messages:rows.map(m=>msgView(m,uid)),pinned:pinned.map(m=>msgView(m,uid)),hasMore,nextBefore:hasMore&&rows.length?rows[0].id:null}); }
+ if(p==='/api/chat'&&method==='POST'){ checkMuted(user);
+   const clientMsgId=validClientMsgId(body);
+   if(clientMsgId){ const ex=findClientMsg(uid,clientMsgId); if(ex) return sendJson(res,200,{ok:true,deduped:true,message:msgView(ex,uid)}); }
+   rateLimit(ip,'chat'+uid,120,60e3);
    const text=cleanStr(body.body,2000); const image=body.image?validImage(body.image):'';
    if(!text&&!image)err(400,'الرسالة فارغة');
    let replyTo=null; if(body.replyTo){ const r=db.prepare("SELECT * FROM messages WHERE id=? AND channel='public'").get(Number(body.replyTo)); if(!r)err(404,'الرسالة الأصلية غير موجودة'); replyTo=r.id; if(r.sender_id!==uid) notify(r.sender_id,'chat_reply','رد على رسالتك في الشات','@'+user.username); }
-   const info=db.prepare("INSERT INTO messages(channel,sender_id,body,image,reply_to,created_at) VALUES('public',?,?,?,?,?)").run(uid,text,image,replyTo,now());
+   const info=db.prepare("INSERT INTO messages(channel,sender_id,body,image,reply_to,created_at,client_msg_id) VALUES('public',?,?,?,?,?,?)").run(uid,text,image,replyTo,now(),clientMsgId);
    mentions(text,user,'mention','ذُكرت في الشات','');
    const view=msgView(db.prepare('SELECT * FROM messages WHERE id=?').get(info.lastInsertRowid),uid);
-   broadcast(null,'chat',view); return sendJson(res,201,{ok:true,message:view}); }
- if(p==='/api/dm'&&method==='GET'){ const rows=db.prepare(`SELECT * FROM messages WHERE channel='dm' AND (sender_id=? OR recipient_id=?) ORDER BY id DESC LIMIT 300`).all(uid,uid);
+   broadcast(null,'chat',view); return sendJson(res,201,{ok:true,deduped:false,message:view}); }
+ if((p==='/api/dm'||p==='/api/dm/conversations')&&method==='GET'){ const rows=db.prepare(`SELECT * FROM messages WHERE channel='dm' AND (sender_id=? OR recipient_id=?) ORDER BY id DESC LIMIT 1000`).all(uid,uid);
    const seen=new Map(); for(const m of rows){ const other=m.sender_id===uid?m.recipient_id:m.sender_id; if(!seen.has(other)) seen.set(other,m); }
-   const convs=[...seen.entries()].map(([otherId,m])=>({member:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(otherId),uid),last:msgView(m,uid)}));
-   return sendJson(res,200,{conversations:convs}); }
+   const unreadBy=new Map(db.prepare("SELECT sender_id,COUNT(*) c FROM messages WHERE channel='dm' AND recipient_id=? AND read_at IS NULL AND deleted=0 GROUP BY sender_id").all(uid).map(r=>[r.sender_id,r.c]));
+   const convs=[...seen.entries()].map(([otherId,m])=>{ const other=db.prepare('SELECT * FROM users WHERE id=?').get(otherId); if(!other) return null;
+     const last=msgView(m,uid); const unread=unreadBy.get(otherId)||0;
+     return {member:publicUser(other,uid),last,lastMessage:last,unread,unreadCount:unread}; }).filter(Boolean);
+   return sendJson(res,200,{conversations:convs,totalUnread:dmUnreadCount(uid)}); }
  const dmMatch=p.match(/^\/api\/dm\/(\d+)$/);
  if(dmMatch){ const otherId=Number(dmMatch[1]); const other=db.prepare("SELECT * FROM users WHERE id=? AND status='approved'").get(otherId); if(!other)err(404,'العضو غير موجود');
-   if(method==='GET'){ const rows=db.prepare("SELECT * FROM messages WHERE channel='dm' AND ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)) ORDER BY id ASC LIMIT 200").all(uid,otherId,otherId,uid);
-     return sendJson(res,200,{member:publicUser(other,uid),messages:rows.map(m=>msgView(m,uid))}); }
-   if(method==='POST'){ checkMuted(user); rateLimit(ip,'dm'+uid,120,60e3); if(otherId===uid)err(400,'لا ترسل لنفسك');
+   if(method==='GET'){ const q=cleanStr(url.searchParams.get('q'),80).toLowerCase(); const {before,limit}=pageParams(url,200);
+     const cond=["channel='dm'","((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?))"]; const args=[uid,otherId,otherId,uid];
+     if(before){ cond.push('id<?'); args.push(before); }
+     if(q){ cond.push('deleted=0 AND instr(lower(body),?)>0'); args.push(q); }
+     const rowsDesc=db.prepare(`SELECT * FROM messages WHERE ${cond.join(' AND ')} ORDER BY id DESC LIMIT ?`).all(...args,limit+1);
+     const hasMore=rowsDesc.length>limit; const rows=rowsDesc.slice(0,limit).reverse();
+     /* mark incoming as read: opening the thread (no before/q) reads all; paged/search views read only what was returned */
+     const ts=now(); let readIds=[];
+     if(!before&&!q){ readIds=db.prepare("SELECT id FROM messages WHERE channel='dm' AND sender_id=? AND recipient_id=? AND read_at IS NULL AND deleted=0").all(otherId,uid).map(r=>r.id); }
+     else readIds=rows.filter(m=>m.sender_id===otherId&&m.recipient_id===uid&&!m.read_at&&!m.deleted).map(m=>m.id);
+     if(readIds.length){ db.prepare(`UPDATE messages SET read_at=? WHERE id IN (${readIds.map(()=>'?').join(',')})`).run(ts,...readIds);
+       for(const m of rows) if(m.sender_id===otherId&&m.recipient_id===uid&&!m.read_at&&!m.deleted) m.read_at=ts;
+       const payload={readerId:uid,conversationWith:otherId,readAt:ts,count:readIds.length,messageIds:readIds.slice(-500)};
+       broadcast(otherId,'dm_read',payload); broadcast(uid,'dm_read',payload); }
+     const unreadFromOther=db.prepare("SELECT COUNT(*) c FROM messages WHERE channel='dm' AND sender_id=? AND recipient_id=? AND read_at IS NULL AND deleted=0").get(otherId,uid).c;
+     return sendJson(res,200,{member:publicUser(other,uid),messages:rows.map(m=>msgView(m,uid)),hasMore,nextBefore:hasMore&&rows.length?rows[0].id:null,unread:unreadFromOther,dmUnread:dmUnreadCount(uid)}); }
+   if(method==='POST'){ checkMuted(user); if(otherId===uid)err(400,'لا ترسل لنفسك');
+     const clientMsgId=validClientMsgId(body);
+     if(clientMsgId){ const ex=findClientMsg(uid,clientMsgId); if(ex) return sendJson(res,200,{ok:true,deduped:true,message:msgView(ex,uid)}); }
+     rateLimit(ip,'dm'+uid,120,60e3);
      const text=cleanStr(body.body,2000); const image=body.image?validImage(body.image):''; if(!text&&!image)err(400,'الرسالة فارغة');
      let replyTo=null; if(body.replyTo){ const r=db.prepare("SELECT * FROM messages WHERE id=? AND channel='dm' AND ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?))").get(Number(body.replyTo),uid,otherId,otherId,uid); if(!r)err(404,'الرسالة الأصلية غير موجودة'); replyTo=r.id; }
-     const info=db.prepare("INSERT INTO messages(channel,sender_id,recipient_id,body,image,reply_to,created_at) VALUES('dm',?,?,?,?,?,?)").run(uid,otherId,text,image,replyTo,now());
+     const info=db.prepare("INSERT INTO messages(channel,sender_id,recipient_id,body,image,reply_to,created_at,client_msg_id) VALUES('dm',?,?,?,?,?,?,?)").run(uid,otherId,text,image,replyTo,now(),clientMsgId);
      notify(otherId,'dm','رسالة خاصة جديدة','@'+user.username);
      const view=msgView(db.prepare('SELECT * FROM messages WHERE id=?').get(info.lastInsertRowid),uid);
      broadcast(otherId,'dm',view); broadcast(uid,'dm',view);
-     return sendJson(res,201,{ok:true,message:view}); }
+     return sendJson(res,201,{ok:true,deduped:false,message:view}); }
  }
  const msgMatch=p.match(/^\/api\/chat\/(\d+)(\/pin)?$/);
  if(msgMatch){ const mid=Number(msgMatch[1]); const m=db.prepare('SELECT * FROM messages WHERE id=?').get(mid); if(!m)err(404,'الرسالة غير موجودة');
    const involved=m.channel==='public'||m.sender_id===uid||m.recipient_id===uid;
    if(msgMatch[2]==='/pin'&&method==='POST'){ if(!isMod(user))err(403,'التثبيت للمشرفين والمطورين'); if(m.channel!=='public')err(400,'التثبيت للشات العام فقط');
-     db.prepare('UPDATE messages SET pinned=? WHERE id=?').run(m.pinned?0:1,mid); broadcast(null,'chat_update',{id:mid}); return sendJson(res,200,{ok:true,pinned:!m.pinned}); }
+     db.prepare('UPDATE messages SET pinned=? WHERE id=?').run(m.pinned?0:1,mid);
+     const view=msgView(db.prepare('SELECT * FROM messages WHERE id=?').get(mid),uid);
+     broadcast(null,'chat_update',{id:mid,pinned:!m.pinned,message:view}); return sendJson(res,200,{ok:true,pinned:!m.pinned,message:view}); }
    if(method==='PATCH'){ if(m.sender_id!==uid)err(403,'تعدّل رسائلك فقط'); if(!involved)err(403,'لا صلاحية');
      const text=cleanStr(body.body,2000); if(!text&&!m.image)err(400,'الرسالة فارغة');
      db.prepare('UPDATE messages SET body=?,edited_at=? WHERE id=?').run(text,now(),mid);
-     broadcast(m.channel==='public'?null:m.recipient_id,'chat_update',{id:mid}); return sendJson(res,200,{ok:true}); }
+     const view=msgView(db.prepare('SELECT * FROM messages WHERE id=?').get(mid),uid);
+     if(m.channel==='public') broadcast(null,'chat_update',{id:mid,message:view});
+     else { broadcast(m.recipient_id,'chat_update',{id:mid,message:view}); broadcast(m.sender_id,'chat_update',{id:mid,message:view}); }
+     return sendJson(res,200,{ok:true,message:view}); }
    if(method==='DELETE'){ if(m.sender_id!==uid&&!(isMod(user)&&m.channel==='public'))err(403,'لا صلاحية');
      const sender=db.prepare('SELECT * FROM users WHERE id=?').get(m.sender_id);
      if(m.sender_id!==uid&&isDev(sender)&&!isDev(user))err(403,'لا يمكن حذف رسالة مطور');
      db.prepare("UPDATE messages SET deleted=1,body='',image='',pinned=0 WHERE id=?").run(mid);
      if(m.sender_id!==uid)audit(uid,'message_deleted_by_mod',String(mid));
-     broadcast(m.channel==='public'?null:m.recipient_id,'chat_update',{id:mid}); return sendJson(res,200,{ok:true}); }
+     const view=msgView(db.prepare('SELECT * FROM messages WHERE id=?').get(mid),uid);
+     if(m.channel==='public') broadcast(null,'chat_update',{id:mid,deleted:true,message:view});
+     else { broadcast(m.recipient_id,'chat_update',{id:mid,deleted:true,message:view}); broadcast(m.sender_id,'chat_update',{id:mid,deleted:true,message:view}); }
+     return sendJson(res,200,{ok:true,message:view}); }
  }
 
  /* ---- notifications / reports ---- */
@@ -466,12 +530,17 @@ async function handleApi(req,res,url){
    const rankAdmins=rankAdminList();
    const canManageRanks=canManageRanksUser(user);
    if(p==='/api/admin/overview'&&method==='GET'){
+     const stats={members:db.prepare("SELECT COUNT(*) c FROM users WHERE status='approved'").get().c,pending:db.prepare("SELECT COUNT(*) c FROM users WHERE status='pending'").get().c,posts:db.prepare('SELECT COUNT(*) c FROM posts').get().c,comments:db.prepare('SELECT COUNT(*) c FROM comments').get().c,messages:db.prepare("SELECT COUNT(*) c FROM messages WHERE deleted=0").get().c,openReports:db.prepare("SELECT COUNT(*) c FROM reports WHERE status='open'").get().c,verified:db.prepare("SELECT COUNT(*) c FROM users WHERE verified=1").get().c,online:onlineIds().size,
+       totalUsers:db.prepare('SELECT COUNT(*) c FROM users').get().c,banned:db.prepare("SELECT COUNT(*) c FROM users WHERE status='banned'").get().c,
+       publicMessages:db.prepare("SELECT COUNT(*) c FROM messages WHERE channel='public' AND deleted=0").get().c,dms:db.prepare("SELECT COUNT(*) c FROM messages WHERE channel='dm' AND deleted=0").get().c,
+       announcements:db.prepare('SELECT COUNT(*) c FROM announcements').get().c,reports:db.prepare('SELECT COUNT(*) c FROM reports').get().c};
+     const recentAudit=(isDev(user)||canManageRanks)?db.prepare('SELECT a.*,u.username AS actorUsername FROM audit a LEFT JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50').all():undefined;
      return sendJson(res,200,{
-       stats:{members:db.prepare("SELECT COUNT(*) c FROM users WHERE status='approved'").get().c,pending:db.prepare("SELECT COUNT(*) c FROM users WHERE status='pending'").get().c,posts:db.prepare('SELECT COUNT(*) c FROM posts').get().c,comments:db.prepare('SELECT COUNT(*) c FROM comments').get().c,messages:db.prepare("SELECT COUNT(*) c FROM messages WHERE deleted=0").get().c,openReports:db.prepare("SELECT COUNT(*) c FROM reports WHERE status='open'").get().c,verified:db.prepare("SELECT COUNT(*) c FROM users WHERE verified=1").get().c,online:onlineIds().size},
+       stats,totals:stats,pendingCount:stats.pending,openReports:stats.openReports,recentAudit,
        canManageRanks,rankAdminConfigured:!!String(process.env.RANK_ADMIN_USERNAMES||'').trim(),rankAdmins:isDev(user)?rankAdmins:undefined,
        services:{aiExternal:!!process.env.AI_API_KEY,aiModel:process.env.AI_API_KEY?(process.env.AI_MODEL||'gpt-4o-mini'):null,imageGeneration:false,passwordRecovery:false},
        settings:isDev(user)?{siteName:getSetting('site_name','TEAM BEN 10'),welcome:getSetting('welcome',''),registrationOpen:getSetting('registration_open','1')==='1'}:undefined,
-       audit:isDev(user)?db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 50').all():undefined,
+       audit:recentAudit,
        system:{node:process.version,uptimeSec:Math.round(process.uptime()),dbFile:'team-ben-10.db (SQLite, DATA_DIR)'}});
    }
    if(p==='/api/admin/users'&&method==='GET'){
@@ -535,10 +604,13 @@ async function handleApi(req,res,url){
    const annMatch=p.match(/^\/api\/admin\/announcements\/(\d+)$/);
    if(annMatch&&method==='DELETE'){ if(!isDev(user)&&!canManageRanks)err(403,'للمطور فقط'); db.prepare('DELETE FROM announcements WHERE id=?').run(Number(annMatch[1])); return sendJson(res,200,{ok:true}); }
    if(p==='/api/admin/content'&&method==='GET'){
-     const posts=db.prepare('SELECT * FROM posts ORDER BY id DESC LIMIT 50').all().map(x=>postView(x,uid));
-     const comments=db.prepare('SELECT * FROM comments ORDER BY id DESC LIMIT 50').all().map(c=>({id:c.id,postId:c.post_id,body:c.body,createdAt:c.created_at,author:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(c.author_id),uid)}));
-     const messages=db.prepare("SELECT * FROM messages WHERE channel='public' ORDER BY id DESC LIMIT 50").all().map(m=>msgView(m,uid));
-     return sendJson(res,200,{posts,comments,messages}); }
+     const {limit}=pageParams(url,50);
+     const posts=db.prepare('SELECT * FROM posts ORDER BY id DESC LIMIT ?').all(limit).map(x=>postView(x,uid));
+     const comments=db.prepare('SELECT * FROM comments ORDER BY id DESC LIMIT ?').all(limit).map(c=>({id:c.id,postId:c.post_id,parentId:c.parent_id,body:c.body,createdAt:c.created_at,author:publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(c.author_id),uid)}));
+     /* public chat only — private DMs are never exposed to moderation listing */
+     const messages=db.prepare("SELECT * FROM messages WHERE channel='public' ORDER BY id DESC LIMIT ?").all(limit).map(m=>msgView(m,uid));
+     const counts={posts:db.prepare('SELECT COUNT(*) c FROM posts').get().c,comments:db.prepare('SELECT COUNT(*) c FROM comments').get().c,messages:db.prepare("SELECT COUNT(*) c FROM messages WHERE channel='public'").get().c};
+     return sendJson(res,200,{posts,comments,messages,chatMessages:messages,counts}); }
    if(p==='/api/admin/settings'&&method==='PATCH'){ if(!isDev(user)&&!canManageRanks)err(403,'إعدادات الموقع للمطور فقط');
      if(body.siteName!==undefined)setSetting('site_name',cleanStr(body.siteName,80)||'TEAM BEN 10');
      if(body.welcome!==undefined)setSetting('welcome',cleanStr(body.welcome,300));
