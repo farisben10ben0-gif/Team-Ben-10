@@ -22,7 +22,7 @@ async function seed() {
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     const j = await r.json().catch(() => ({})); if (j.csrf) csrf = j.csrf; return { status: r.status, j };
   }
-  await req('POST', '/api/auth/register', { username: 'alzhrani.702.2', displayName: 'فارس', email: 'faris@dev.local', password: 'faris-pass-1', ownerCode: 'dev-owner-code' });
+  await req('POST', '/api/auth/register', { username: 'alzhrani.702.2', displayName: 'فارس', email: 'faris@dev.local', password: 'faris-pass-1' });
   await req('PATCH', '/api/me', { onboarded: true });
   await req('POST', '/api/posts', { body: 'منشور فحص الأجهزة <script>window.__xss=1</script> <img src=x onerror="window.__xss=2"> #TEAMBEN10' });
   await req('POST', '/api/chat', { body: 'رسالة شات لفحص الجوال' });
@@ -59,6 +59,12 @@ function staticViewportChecks(reason){
     }
     check(vp.name+' (static): content max-width + min-width:0 prevents blowout', /max-width:1060px/.test(html)&&/\.main\{[^}]*min-width:0/.test(html));
   }
+  check('v2 premium hero + global search present', /class="card hero/.test(html)&&/global-search/.test(html)&&/api\/search/.test(html));
+  check('v2 skeleton loading + empty states present', /skeletonCards/.test(html)&&/emptyState/.test(html)&&/@keyframes shimmer/.test(html));
+  check('v2 reduced-motion accessibility', /prefers-reduced-motion:reduce/.test(html));
+  check('v2 aria-current nav + skip link + focus-visible', /aria-current/.test(html)&&/skip-link/.test(html)&&/:focus-visible/.test(html));
+  check('no owner-code field and no password-recovery UI in page', !/owner-code-box|rg-owner|forgot-form|reset-form/.test(html));
+  check('v2 trending/stats UI uses real /api/stats', /api\/stats/.test(html)&&html.includes('هاشتاقات رائجة'));
   // JS syntax check of inline script
   const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
   let syntaxOk=true; for(const sc of scripts){ try{ new Function(sc); }catch(e){ syntaxOk=false; console.log('JS syntax error:',e.message); } }
@@ -72,7 +78,7 @@ async function main() {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tb10-dev-'));
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tb10-chrome-'));
   const shotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tb10-shots-'));
-  const server = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, OWNER_SETUP_CODE: 'dev-owner-code' }, stdio: 'ignore' });
+  const server = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, RANK_ADMIN_USERNAMES: 'l2b.l,alzhrani.702.2' }, stdio: 'ignore' });
   const chrome = spawn(chromeBin, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profileDir}`, 'about:blank'], { stdio: 'ignore' });
   let mainError=null;
   try {

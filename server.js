@@ -6,6 +6,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const zlib = require('node:zlib');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -36,7 +37,20 @@ CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY AUTOINCREMENT, a
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, actor_id INTEGER, action TEXT NOT NULL, detail TEXT DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_messages(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS reset_tokens(id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, token_hash TEXT UNIQUE NOT NULL, expires INTEGER NOT NULL, used INTEGER DEFAULT 0, created_at INTEGER NOT NULL);
+`);
+/* performance indexes (safe, idempotent — added in v2 upgrade) */
+db.exec(`
+CREATE INDEX IF NOT EXISTS idx_posts_author ON posts(author_id,id DESC);
+CREATE INDEX IF NOT EXISTS idx_posts_official ON posts(official,id DESC);
+CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id,id);
+CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages(channel,id DESC);
+CREATE INDEX IF NOT EXISTS idx_messages_dm ON messages(channel,sender_id,recipient_id,id);
+CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id,is_read,id DESC);
+CREATE INDEX IF NOT EXISTS idx_follows_followee ON follows(followee_id);
+CREATE INDEX IF NOT EXISTS idx_likes_post ON likes(post_id);
+CREATE INDEX IF NOT EXISTS idx_users_status_seen ON users(status,last_seen DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON reports(status,id DESC);
+CREATE INDEX IF NOT EXISTS idx_ai_user ON ai_messages(user_id,id);
 `);
 const now = () => Date.now();
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
@@ -137,7 +151,9 @@ async function handleApi(req,res,url){
  const mutating=method!=='GET';
  const needAuth=()=>{ const a=requireAuth(req); if(mutating) checkCsrf(req,a); return a; };
 
- if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',time:now()});
+ // password recovery was removed by owner decision — these routes intentionally do not exist
+ if(p==='/api/auth/forgot'||p==='/api/auth/reset') err(404,'المسار غير موجود');
+ if(p==='/api/health'&&method==='GET') return sendJson(res,200,{ok:true,service:'TEAM BEN 10 HQ',version:'2.0.0',time:now()});
 
  /* ---- auth ---- */
  if(p==='/api/auth/register'&&method==='POST'){
@@ -145,7 +161,6 @@ async function handleApi(req,res,url){
    if(getSetting('registration_open','1')!=='1') err(403,'التسجيل مغلق حالياً من الإدارة');
    const username=cleanStr(body.username,30).toLowerCase(), displayName=cleanStr(body.displayName,60), email=cleanStr(body.email,120).toLowerCase(), password=String(body.password||'');
    if(!validUsername(username)) err(400,'اسم المستخدم: 3-30 حرفاً إنجليزياً/رقماً ونقاطاً داخلية، لا يبدأ أو ينتهي بنقطة ولا نقطتين متتاليتين');
-   if(rankAdminList().includes(username)&&process.env.OWNER_SETUP_CODE&&String(body.ownerCode||'')!==process.env.OWNER_SETUP_CODE) err(403,'تسجيل اسم مالك محجوز يتطلب رمز إعداد المالك الصحيح (OWNER_SETUP_CODE)');
    if(displayName.length<2) err(400,'الاسم الظاهر قصير');
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) err(400,'بريد إلكتروني غير صالح');
    if(password.length<8) err(400,'كلمة المرور 8 أحرف على الأقل');
@@ -175,30 +190,6 @@ async function handleApi(req,res,url){
  }
  if(p==='/api/auth/logout'&&method==='POST'){ const a=needAuth(); db.prepare('DELETE FROM sessions WHERE token_hash=?').run(a.session.token_hash); res.setHeader('Set-Cookie','tb10_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0'); return sendJson(res,200,{ok:true}); }
  if(p==='/api/auth/logout-all'&&method==='POST'){ const a=needAuth(); db.prepare('DELETE FROM sessions WHERE user_id=?').run(a.user.id); res.setHeader('Set-Cookie','tb10_session=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0'); return sendJson(res,200,{ok:true}); }
- if(p==='/api/auth/forgot'&&method==='POST'){
-   rateLimit(ip,'forgot',5,3600e3);
-   const email=cleanStr(body.email,120).toLowerCase(); const user=db.prepare('SELECT * FROM users WHERE email=?').get(email);
-   if(user&&user.status==='approved'){
-     const token=crypto.randomBytes(32).toString('hex');
-     db.prepare('INSERT INTO reset_tokens(user_id,token_hash,expires,created_at) VALUES(?,?,?,?)').run(user.id,sha(token),now()+3600e3,now());
-     const link=(process.env.PUBLIC_URL||'')+'/?reset='+token;
-     if(process.env.EMAIL_WEBHOOK_URL){ try{ await fetch(process.env.EMAIL_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json',...(process.env.EMAIL_WEBHOOK_SECRET?{Authorization:'Bearer '+process.env.EMAIL_WEBHOOK_SECRET}:{})},body:JSON.stringify({to:user.email,subject:'TEAM BEN 10 — إعادة تعيين كلمة المرور',resetLink:link})}); }catch(e){ audit(null,'email_webhook_failed',String(e.message)); } }
-     else audit(null,'reset_requested_no_email_service',user.username); // developer can issue a link from the panel
-   }
-   return sendJson(res,200,{ok:true,message:'إن كان البريد مسجلاً ومعتمداً، فسيصلك رابط إعادة تعيين إن كانت خدمة البريد مربوطة. وإلا تواصل مع إدارة المقر لتوليد رابط من لوحة المطور.'});
- }
- if(p==='/api/auth/reset'&&method==='POST'){
-   rateLimit(ip,'reset',10,3600e3);
-   const token=String(body.token||''), password=String(body.password||'');
-   if(password.length<8) err(400,'كلمة المرور 8 أحرف على الأقل');
-   const row=db.prepare('SELECT * FROM reset_tokens WHERE token_hash=?').get(sha(token));
-   if(!row||row.used||row.expires<now()) err(400,'رابط إعادة التعيين غير صالح أو منتهٍ');
-   db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hashPassword(password),row.user_id);
-   db.prepare('UPDATE reset_tokens SET used=1 WHERE id=?').run(row.id);
-   db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id);
-   audit(row.user_id,'password_reset',''); return sendJson(res,200,{ok:true,message:'تم تغيير كلمة المرور. سجّل الدخول الآن.'});
- }
-
  /* ---- realtime SSE ---- */
  if(p==='/api/events'&&method==='GET'){ const a=requireAuth(req);
    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache',Connection:'keep-alive','X-Content-Type-Options':'nosniff'});
@@ -216,7 +207,7 @@ async function handleApi(req,res,url){
  if(p==='/api/me'&&method==='GET'){ const unread=db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0').get(uid).c;
    return sendJson(res,200,{user:meUser(db.prepare('SELECT * FROM users WHERE id=?').get(uid)),csrf:sessionUser(req).session.csrf,unread,
      site:{name:getSetting('site_name','TEAM BEN 10'),welcome:getSetting('welcome',''),registrationOpen:getSetting('registration_open','1')==='1'},
-     services:{aiExternal:!!process.env.AI_API_KEY,emailWebhook:!!process.env.EMAIL_WEBHOOK_URL,imageGeneration:false},
+     services:{aiExternal:!!process.env.AI_API_KEY,imageGeneration:false,passwordRecovery:false},
      canManageRanks:canManageRanksUser(user),
      rankAdminConfigured:!!String(process.env.RANK_ADMIN_USERNAMES||'').trim()}); }
  if(p==='/api/me'&&method==='PATCH'){
@@ -244,7 +235,7 @@ async function handleApi(req,res,url){
    if(body.confirm!=='DELETE'||!verifyPassword(String(body.password||''),user.password_hash)) err(400,'تأكيد الحذف أو كلمة المرور غير صحيح');
    if(isDev(user)&&db.prepare("SELECT COUNT(*) c FROM users WHERE role='developer' AND status='approved'").get().c<=1) err(400,'لا يمكن حذف حساب المطور الوحيد. عيّن مطوراً آخر أولاً');
    db.exec('BEGIN'); try{
-     for(const q of ['DELETE FROM likes WHERE user_id=?','DELETE FROM saves WHERE user_id=?','DELETE FROM follows WHERE follower_id=? OR followee_id=?','DELETE FROM notifications WHERE user_id=?','DELETE FROM ai_messages WHERE user_id=?','DELETE FROM sessions WHERE user_id=?','DELETE FROM reset_tokens WHERE user_id=?']) db.prepare(q).run(...(q.includes('OR')?[uid,uid]:[uid]));
+     for(const q of ['DELETE FROM likes WHERE user_id=?','DELETE FROM saves WHERE user_id=?','DELETE FROM follows WHERE follower_id=? OR followee_id=?','DELETE FROM notifications WHERE user_id=?','DELETE FROM ai_messages WHERE user_id=?','DELETE FROM sessions WHERE user_id=?']) db.prepare(q).run(...(q.includes('OR')?[uid,uid]:[uid]));
      db.prepare('UPDATE messages SET deleted=1,body=\'\',image=\'\' WHERE sender_id=?').run(uid);
      db.prepare('DELETE FROM comments WHERE author_id=?').run(uid);
      db.prepare('DELETE FROM posts WHERE author_id=?').run(uid);
@@ -267,6 +258,53 @@ async function handleApi(req,res,url){
    const active=db.prepare("SELECT * FROM users WHERE status='approved' ORDER BY last_seen DESC LIMIT 12").all().map(u=>publicUser(u,uid));
    const recent=db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 5').all(uid);
    return sendJson(res,200,{stats,announcements,latest,active,notifications:recent});
+ }
+
+
+ /* ---- HQ stats + unified search (real data only, v2) ---- */
+ if(p==='/api/stats'&&method==='GET'){
+   const one=q=>db.prepare(q).get().c;
+   const tagCounts=new Map();
+   for(const r of db.prepare("SELECT hashtags FROM posts WHERE hashtags<>''").all())
+     for(const tg of r.hashtags.split(',').filter(Boolean)) tagCounts.set(tg,(tagCounts.get(tg)||0)+1);
+   const trending=[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,10).map(([tag,count])=>({tag,count}));
+   const topPosts=db.prepare(`SELECT p.*, (SELECT COUNT(*) FROM likes WHERE post_id=p.id) lc,
+     (SELECT COUNT(*) FROM comments WHERE post_id=p.id) cc FROM posts p
+     ORDER BY (lc*2+cc) DESC, p.id DESC LIMIT 5`).all().map(x=>postView(x,uid));
+   return sendJson(res,200,{
+     totals:{members:one("SELECT COUNT(*) c FROM users WHERE status='approved'"),
+       posts:one('SELECT COUNT(*) c FROM posts'),
+       comments:one('SELECT COUNT(*) c FROM comments'),
+       messages:one("SELECT COUNT(*) c FROM messages WHERE channel='public' AND deleted=0"),
+       verified:one("SELECT COUNT(*) c FROM users WHERE verified=1 AND status='approved'"),
+       announcements:one('SELECT COUNT(*) c FROM announcements'),
+       online:onlineIds().size},
+     trending,topPosts,
+     newestMembers:db.prepare("SELECT * FROM users WHERE status='approved' ORDER BY id DESC LIMIT 6").all().map(u=>publicUser(u,uid)),
+     activeMembers:db.prepare("SELECT * FROM users WHERE status='approved' ORDER BY last_seen DESC LIMIT 8").all().map(u=>publicUser(u,uid)),
+     me:{posts:db.prepare('SELECT COUNT(*) c FROM posts WHERE author_id=?').get(uid).c,
+       comments:db.prepare('SELECT COUNT(*) c FROM comments WHERE author_id=?').get(uid).c,
+       likesReceived:db.prepare('SELECT COUNT(*) c FROM likes l JOIN posts p ON p.id=l.post_id WHERE p.author_id=?').get(uid).c,
+       followers:db.prepare('SELECT COUNT(*) c FROM follows WHERE followee_id=?').get(uid).c,
+       following:db.prepare('SELECT COUNT(*) c FROM follows WHERE follower_id=?').get(uid).c,
+       unread:db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=? AND is_read=0').get(uid).c}});
+ }
+ if(p==='/api/search'&&method==='GET'){
+   rateLimit(ip,'search'+uid,120,60e3);
+   const q=cleanStr(url.searchParams.get('q'),80);
+   if(q.length<2) return sendJson(res,200,{q,posts:[],members:[],hashtags:[]});
+   const ql=q.toLowerCase().replace(/^#/,'');
+   const posts=db.prepare('SELECT * FROM posts ORDER BY id DESC LIMIT 300').all()
+     .filter(r=>r.body.toLowerCase().includes(ql)||(r.hashtags||'').split(',').includes(ql))
+     .slice(0,20).map(r=>postView(r,uid));
+   const members=db.prepare("SELECT * FROM users WHERE status='approved' ORDER BY verified DESC,last_seen DESC LIMIT 300").all()
+     .filter(u=>u.username.includes(ql)||u.display_name.toLowerCase().includes(ql))
+     .slice(0,20).map(u=>publicUser(u,uid));
+   const tagCounts=new Map();
+   for(const r of db.prepare("SELECT hashtags FROM posts WHERE hashtags<>''").all())
+     for(const tg of r.hashtags.split(',').filter(Boolean)) if(tg.includes(ql)) tagCounts.set(tg,(tagCounts.get(tg)||0)+1);
+   const hashtags=[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tag,count])=>({tag,count}));
+   return sendJson(res,200,{q,posts,members,hashtags});
  }
 
  /* ---- posts ---- */
@@ -430,8 +468,8 @@ async function handleApi(req,res,url){
    if(p==='/api/admin/overview'&&method==='GET'){
      return sendJson(res,200,{
        stats:{members:db.prepare("SELECT COUNT(*) c FROM users WHERE status='approved'").get().c,pending:db.prepare("SELECT COUNT(*) c FROM users WHERE status='pending'").get().c,posts:db.prepare('SELECT COUNT(*) c FROM posts').get().c,comments:db.prepare('SELECT COUNT(*) c FROM comments').get().c,messages:db.prepare("SELECT COUNT(*) c FROM messages WHERE deleted=0").get().c,openReports:db.prepare("SELECT COUNT(*) c FROM reports WHERE status='open'").get().c,verified:db.prepare("SELECT COUNT(*) c FROM users WHERE verified=1").get().c,online:onlineIds().size},
-       canManageRanks,rankAdminConfigured:!!String(process.env.RANK_ADMIN_USERNAMES||'').trim(),rankAdmins:isDev(user)?rankAdmins:undefined,ownerSetupCodeConfigured:!!process.env.OWNER_SETUP_CODE,
-       services:{aiExternal:!!process.env.AI_API_KEY,aiModel:process.env.AI_API_KEY?(process.env.AI_MODEL||'gpt-4o-mini'):null,emailWebhook:!!process.env.EMAIL_WEBHOOK_URL,imageGeneration:false},
+       canManageRanks,rankAdminConfigured:!!String(process.env.RANK_ADMIN_USERNAMES||'').trim(),rankAdmins:isDev(user)?rankAdmins:undefined,
+       services:{aiExternal:!!process.env.AI_API_KEY,aiModel:process.env.AI_API_KEY?(process.env.AI_MODEL||'gpt-4o-mini'):null,imageGeneration:false,passwordRecovery:false},
        settings:isDev(user)?{siteName:getSetting('site_name','TEAM BEN 10'),welcome:getSetting('welcome',''),registrationOpen:getSetting('registration_open','1')==='1'}:undefined,
        audit:isDev(user)?db.prepare('SELECT * FROM audit ORDER BY id DESC LIMIT 50').all():undefined,
        system:{node:process.version,uptimeSec:Math.round(process.uptime()),dbFile:'team-ben-10.db (SQLite, DATA_DIR)'}});
@@ -440,7 +478,7 @@ async function handleApi(req,res,url){
      const rows=db.prepare('SELECT * FROM users ORDER BY CASE status WHEN \'pending\' THEN 0 ELSE 1 END, id ASC LIMIT 500').all();
      return sendJson(res,200,{users:rows.map(u=>({...publicUser(u,uid),email:isDev(user)?u.email:undefined,verifyReason:isDev(user)?u.verify_reason:undefined})),canManageRanks,rankAdminConfigured:!!String(process.env.RANK_ADMIN_USERNAMES||'').trim()});
    }
-   const adminUser=p.match(/^\/api\/admin\/users\/(\d+)(\/(approve|reject|reset-link))?$/);
+   const adminUser=p.match(/^\/api\/admin\/users\/(\d+)(\/(approve|reject))?$/);
    if(adminUser){
      const target=db.prepare('SELECT * FROM users WHERE id=?').get(Number(adminUser[1])); if(!target)err(404,'العضو غير موجود');
      const action=adminUser[3];
@@ -450,11 +488,6 @@ async function handleApi(req,res,url){
      if(action==='reject'&&method==='POST'){ if(isDev(target))err(403,'لا يمكن رفض مطور'); if(!isDev(user)&&isMod(target))err(403,'المشرف لا يدير مشرفاً آخر');
        db.prepare("UPDATE users SET status='rejected' WHERE id=?").run(target.id); db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id); audit(uid,'reject_user',target.username);
        return sendJson(res,200,{ok:true}); }
-     if(action==='reset-link'&&method==='POST'){ if(!isDev(user)&&!canManageRanks)err(403,'توليد روابط إعادة التعيين للمطور فقط');
-       const token=crypto.randomBytes(32).toString('hex');
-       db.prepare('INSERT INTO reset_tokens(user_id,token_hash,expires,created_at) VALUES(?,?,?,?)').run(target.id,sha(token),now()+3600e3,now());
-       audit(uid,'reset_link_issued',target.username);
-       return sendJson(res,200,{ok:true,resetPath:'/?reset='+token,expiresInMinutes:60,note:'شارك الرابط مع العضو عبر قناة آمنة. يصلح مرة واحدة خلال ساعة.'}); }
      if(!action&&method==='PATCH'){
        // Rank changes: ONLY owner accounts (RANK_ADMIN_USERNAMES) — enforced server-side.
        if(body.role!==undefined){
@@ -549,12 +582,28 @@ const server=http.createServer(async(req,res)=>{
      if(fs.existsSync(b64)){ res.writeHead(200,{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400'}); return res.end(Buffer.from(fs.readFileSync(b64,'utf8').trim(),'base64')); }
    }
    const full=path.join(PUBLIC,file);
+   const serveFile=(fp)=>{
+     const data=fs.readFileSync(fp);
+     const type=MIME[path.extname(fp)]||'application/octet-stream';
+     const etag='"'+crypto.createHash('sha256').update(data).digest('hex').slice(0,32)+'"';
+     const isLogo=fp.endsWith(path.join('assets','logo.jpg'));
+     const cache=isLogo?'public, max-age=86400':'no-cache';
+     if(req.headers['if-none-match']===etag){ res.writeHead(304,{'ETag':etag,'Cache-Control':cache}); return res.end(); }
+     const headers={'Content-Type':type,'Cache-Control':cache,'ETag':etag,'Vary':'Accept-Encoding'};
+     const compressible=/text|javascript|json|svg/.test(type);
+     if(compressible&&data.length>1024&&/\bgzip\b/.test(String(req.headers['accept-encoding']||''))){
+       const gz=zlib.gzipSync(data,{level:6});
+       headers['Content-Encoding']='gzip'; headers['Content-Length']=gz.length;
+       res.writeHead(200,headers); return res.end(gz);
+     }
+     headers['Content-Length']=data.length;
+     res.writeHead(200,headers); return res.end(data);
+   };
    if(!full.startsWith(PUBLIC)||!fs.existsSync(full)||fs.statSync(full).isDirectory()){
      // SPA fallback
-     const idx=path.join(PUBLIC,'index.html'); res.writeHead(200,{'Content-Type':MIME['.html'],'Cache-Control':'no-cache'}); return res.end(fs.readFileSync(idx));
+     return serveFile(path.join(PUBLIC,'index.html'));
    }
-   res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});
-   res.end(fs.readFileSync(full));
+   return serveFile(full);
  }catch(e){
    if(e instanceof ApiError) return sendJson(res,e.status,{error:e.message});
    console.error(e); return sendJson(res,500,{error:'خطأ داخلي في الخادم'});
@@ -562,7 +611,6 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(PORT,()=>{ console.log(`TEAM BEN 10 HQ running on http://localhost:${PORT} (DATA_DIR=${DATA_DIR})`);
  console.log('AI external:',process.env.AI_API_KEY?'configured (not verified until first successful call)':'NOT connected — local mode');
- console.log('Email webhook:',process.env.EMAIL_WEBHOOK_URL?'configured':'NOT connected');
  console.log('Rank admins (only these can set ranks):',rankAdminList().join(','),process.env.RANK_ADMIN_USERNAMES?'(from env)':'(built-in defaults: l2b.l, alzhrani.702.2)');
- console.log('OWNER_SETUP_CODE:',process.env.OWNER_SETUP_CODE?'configured':'NOT set — owners must register before sharing the link');
+ console.log('Note: no owner setup code and no password recovery (removed by owner decision) — فارس/آدم must register their usernames promptly before sharing the link');
 });

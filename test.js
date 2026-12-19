@@ -23,8 +23,8 @@ class Client {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function main() {
-  const server = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, OWNER_SETUP_CODE: 'test-owner-code', RANK_ADMIN_USERNAMES: 'l2b.l,alzhrani.702.2' }, stdio: ['ignore', 'pipe', 'pipe'] });
-  let serverLog = ''; server.stdout.on('data', d => serverLog += d); server.stderr.on('data', d => serverLog += d);
+  const server = spawn(process.execPath, ['server.js'], { cwd: __dirname, env: { ...process.env, PORT: String(PORT), DATA_DIR: dataDir, RANK_ADMIN_USERNAMES: 'l2b.l,alzhrani.702.2' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let serverLog = ''; let mainError = null; server.stdout.on('data', d => serverLog += d); server.stderr.on('data', d => serverLog += d);
   try {
     for (let i = 0; i < 50; i++) { try { const r = await fetch(BASE + '/api/health'); if (r.ok) break; } catch {} await sleep(200); }
     const anon = new Client();
@@ -37,16 +37,15 @@ async function main() {
     /* owner registration protection + bootstrap */
     const faris = new Client();
     r = await faris.req('POST', '/api/auth/register', { username: 'alzhrani.702.2', displayName: 'فارس', email: 'faris@test.local', password: 'faris-pass-1' });
-    check('owner username without OWNER_SETUP_CODE rejected 403', r.status === 403, JSON.stringify(r.j));
-    r = await faris.req('POST', '/api/auth/register', { username: 'alzhrani.702.2', displayName: 'فارس', email: 'faris@test.local', password: 'faris-pass-1', ownerCode: 'test-owner-code' });
-    check('فارس alzhrani.702.2 registers (dots in username) as bootstrap developer', r.status === 201 && r.j.bootstrap && r.j.user.role === 'developer' && r.j.user.verified, JSON.stringify(r.j));
+    check('فارس alzhrani.702.2 registers with NO owner code field (dots in username) as bootstrap developer', r.status === 201 && r.j.bootstrap && r.j.user.role === 'developer' && r.j.user.verified, JSON.stringify(r.j));
+    check('homepage has no owner-code field and no password-recovery UI', !homeText.includes('rg-owner') && !homeText.includes('owner-code') && !homeText.includes('forgot-form') && !homeText.includes('reset-form'));
     const farisId = r.j.user.id;
     r = await faris.req('GET', '/api/me'); check('فارس canManageRanks=true', r.j.canManageRanks === true);
     check('session cookie httpOnly+SameSite=Lax', /HttpOnly/.test(faris.lastSetCookie) && /SameSite=Lax/.test(faris.lastSetCookie), faris.lastSetCookie);
 
     const adam = new Client();
-    r = await adam.req('POST', '/api/auth/register', { username: 'l2b.l', displayName: 'آدم بن تن', email: 'adam@test.local', password: 'adam-pass-1', ownerCode: 'test-owner-code' });
-    check('آدم l2b.l registers as pending', r.status === 201 && r.j.pending === true);
+    r = await adam.req('POST', '/api/auth/register', { username: 'l2b.l', displayName: 'آدم بن تن', email: 'adam@test.local', password: 'adam-pass-1' });
+    check('آدم l2b.l registers with no code as pending', r.status === 201 && r.j.pending === true);
     r = await adam.req('POST', '/api/auth/login', { identifier: 'l2b.l', password: 'adam-pass-1' });
     check('pending user cannot log in (403)', r.status === 403);
     const users1 = (await faris.req('GET', '/api/admin/users')).j.users;
@@ -55,6 +54,10 @@ async function main() {
     r = await adam.req('POST', '/api/auth/login', { identifier: 'l2b.l', password: 'adam-pass-1' });
     check('آدم logs in after approval', r.status === 200);
     r = await adam.req('GET', '/api/me'); check('آدم canManageRanks=true (owner, even as member)', r.j.canManageRanks === true);
+
+    const plain = new Client();
+    r = await plain.req('POST', '/api/auth/register', { username: 'plain_member', displayName: 'عضو عادي', email: 'plain_member@test.local', password: 'member-pass-1' });
+    check('normal member registers with no code field (pending approval)', r.status === 201 && r.j.pending === true, JSON.stringify(r.j));
 
     /* regular members */
     async function makeMember(username, name) {
@@ -179,45 +182,67 @@ async function main() {
     r = await m1.req('POST', '/api/ai/chat', { message: 'ما هو الأومنيتريكس؟' });
     check('AI local mode answers in Arabic, mode=local', r.status === 200 && r.j.mode === 'local' && /الأومنيتريكس/.test(r.j.reply));
     r = await m1.req('GET', '/api/ai/history'); check('AI history saved per member', r.j.messages.length >= 2 && r.j.mode === 'local');
-    r = await m1.req('GET', '/api/me'); check('services honestly report AI/email/image not connected', r.j.services.aiExternal === false && r.j.services.emailWebhook === false && r.j.services.imageGeneration === false);
+    r = await m1.req('GET', '/api/me'); check('services honestly report AI/image not connected and no password recovery', r.j.services.aiExternal === false && r.j.services.imageGeneration === false && r.j.services.passwordRecovery === false);
 
-    /* password reset via developer link + session invalidation */
-    r = await anon.req('POST', '/api/auth/forgot', { email: 'member_two@test.local' }); check('forgot password generic response (no token leak)', r.status === 200 && !JSON.stringify(r.j).includes('reset='));
-    r = await faris.req('POST', `/api/admin/users/${m2.id}/reset-link`, {}); check('developer issues reset link', r.status === 200 && r.j.resetPath.includes('reset='));
-    const token = r.j.resetPath.split('reset=')[1];
-    r = await anon.req('POST', '/api/auth/reset', { token, password: 'new-member-pass-2' }); check('reset password with token', r.status === 200);
-    check('old session invalid after reset 401', (await m2.req('GET', '/api/me')).status === 401);
-    check('reset token single-use', (await anon.req('POST', '/api/auth/reset', { token, password: 'another-pass-3' })).status === 400);
-    r = await m2.req('POST', '/api/auth/login', { identifier: 'member_two', password: 'new-member-pass-2' }); check('login with new password', r.status === 200);
-    const m2second = new Client(); await m2second.req('POST', '/api/auth/login', { identifier: 'member_two', password: 'new-member-pass-2' });
-    r = await m2.req('POST', '/api/me/password', { current: 'new-member-pass-2', newPassword: 'final-member-pass-4' }); check('change password', r.status === 200);
+    /* password recovery REMOVED by owner decision; logged-in change-password still works */
+    check('password recovery endpoint /api/auth/forgot is gone (404)', (await anon.req('POST', '/api/auth/forgot', { email: 'member_two@test.local' })).status === 404);
+    check('password reset endpoint /api/auth/reset is gone (404)', (await anon.req('POST', '/api/auth/reset', { token: 'x', password: 'new-member-pass-2' })).status === 404);
+    check('admin reset-link endpoint is gone (404)', (await faris.req('POST', `/api/admin/users/${m2.id}/reset-link`, {})).status === 404);
+    const m2second = new Client(); await m2second.req('POST', '/api/auth/login', { identifier: 'member_two', password: 'member-pass-1' });
+    r = await m2.req('POST', '/api/me/password', { current: 'member-pass-1', newPassword: 'final-member-pass-4' }); check('logged-in change password still works', r.status === 200);
     check('other sessions invalidated after password change', (await m2second.req('GET', '/api/me')).status === 401);
+    check('login with changed password works', (await new Client().req('POST', '/api/auth/login', { identifier: 'member_two', password: 'final-member-pass-4' })).status === 200);
 
     /* logout */
     await anon2.req('POST', '/api/auth/logout', {});
     check('session invalid after logout 401', (await anon2.req('GET', '/api/me')).status === 401);
 
-    /* delete account */
-    const del = new Client();
-    await del.req('POST', '/api/auth/register', { username: 'delete_me', displayName: 'احذفني', email: 'delete_me@test.local', password: 'delete-pass-1' });
-    const listD = (await faris.req('GET', '/api/admin/users')).j.users; const delId = listD.find(u => u.username === 'delete_me').id;
+    /* delete account (reuses plain_member, registered without owner code above) */
+    const del = plain;
+    const listD = (await faris.req('GET', '/api/admin/users')).j.users; const delId = listD.find(u => u.username === 'plain_member').id;
     await faris.req('POST', `/api/admin/users/${delId}/approve`, {});
-    await del.req('POST', '/api/auth/login', { identifier: 'delete_me', password: 'delete-pass-1' });
-    check('delete account wrong confirm rejected', (await del.req('DELETE', '/api/me', { confirm: 'yes', password: 'delete-pass-1' })).status === 400);
-    check('delete account with confirm+password', (await del.req('DELETE', '/api/me', { confirm: 'DELETE', password: 'delete-pass-1' })).status === 200);
-    check('deleted account cannot log in', (await new Client().req('POST', '/api/auth/login', { identifier: 'delete_me', password: 'delete-pass-1' })).status === 401);
+    await del.req('POST', '/api/auth/login', { identifier: 'plain_member', password: 'member-pass-1' });
+    check('delete account wrong confirm rejected', (await del.req('DELETE', '/api/me', { confirm: 'yes', password: 'member-pass-1' })).status === 400);
+    check('delete account with confirm+password', (await del.req('DELETE', '/api/me', { confirm: 'DELETE', password: 'member-pass-1' })).status === 200);
+    check('deleted account cannot log in', (await new Client().req('POST', '/api/auth/login', { identifier: 'plain_member', password: 'member-pass-1' })).status === 401);
+
+    /* v2: stats + unified search + caching/compression + member registration without owner code */
+    check('unauthenticated /api/stats rejected 401', (await new Client().req('GET', '/api/stats')).status === 401);
+    check('unauthenticated /api/search rejected 401', (await new Client().req('GET', '/api/search?q=ben')).status === 401);
+    r = await m1.req('GET', '/api/stats');
+    check('stats totals are real counts', r.status === 200 && r.j.totals.members >= 5 && r.j.totals.posts >= 3 && r.j.totals.verified >= 1, JSON.stringify(r.j.totals));
+    check('stats trending includes #teamben10 with count', r.j.trending.some(x => x.tag === 'teamben10' && x.count >= 1), JSON.stringify(r.j.trending));
+    check('stats topPosts + newest/active members present, no email leak', Array.isArray(r.j.topPosts) && r.j.newestMembers.length >= 1 && r.j.activeMembers.length >= 1 && !JSON.stringify(r.j).includes('@test.local'));
+    check('stats me block counts own posts/followers', r.j.me.posts >= 1 && r.j.me.followers >= 1 && typeof r.j.me.unread === 'number', JSON.stringify(r.j.me));
+    r = await m1.req('GET', '/api/search?q=' + encodeURIComponent('TEAMBEN10'));
+    check('search finds hashtag + post by hashtag', r.status === 200 && r.j.hashtags.some(x => x.tag === 'teamben10') && r.j.posts.some(x => x.id === postId), JSON.stringify(r.j.hashtags));
+    r = await m1.req('GET', '/api/search?q=member_two');
+    check('search finds member by username without email leak', r.j.members.some(u => u.username === 'member_two') && !JSON.stringify(r.j).includes('@test.local'));
+    r = await m1.req('GET', '/api/search?q=' + encodeURIComponent("' OR 1=1 --"));
+    check('search SQLi string safe (200, no dump)', r.status === 200 && r.j.members.length === 0);
+    r = await m1.req('GET', '/api/search?q=a');
+    check('search too-short query returns empty groups', r.status === 200 && r.j.posts.length === 0 && r.j.members.length === 0);
+    const homeGz = await fetch(BASE + '/', { headers: { 'Accept-Encoding': 'gzip' } });
+    check('homepage gzip compression when accepted', homeGz.status === 200 && (homeGz.headers.get('content-encoding') || '').includes('gzip'), homeGz.headers.get('content-encoding'));
+    const etag = homeGz.headers.get('etag');
+    const home304 = await fetch(BASE + '/', { headers: { 'If-None-Match': etag } });
+    check('homepage ETag conditional request returns 304', !!etag && home304.status === 304, 'etag=' + etag + ' status=' + home304.status);
+    const logoRes = await fetch(BASE + '/assets/logo.jpg');
+    check('logo served jpeg with cache headers', logoRes.status === 200 && (logoRes.headers.get('content-type') || '').includes('image/jpeg') && (logoRes.headers.get('cache-control') || '').includes('max-age=86400'));
+    r = await anon.req('GET', '/api/health');
+    check('health reports version 2.0.0', r.j.version === '2.0.0');
 
     /* login rate limit (last: exhausts this IP bucket) */
     let got429 = false;
     for (let i = 0; i < 30; i++) { const rr = await new Client().req('POST', '/api/auth/login', { identifier: 'member_one', password: 'wrong-' + i }); if (rr.status === 429) { got429 = true; break; } }
     check('login rate limiting triggers 429', got429);
-  } finally {
+  } catch (e) { mainError = e; console.error('TEST ERROR:', e); } finally {
     server.kill('SIGTERM');
     console.log(results.join('\n'));
     console.log(`\n${passed} passed, ${failed} failed`);
     if (failed) console.log('\n--- server log tail ---\n' + serverLog.slice(-2000));
     fs.rmSync(dataDir, { recursive: true, force: true });
-    process.exit(failed ? 1 : 0);
+    process.exit(failed || mainError ? 1 : 0);
   }
 }
 main().catch(e => { console.error(e); process.exit(1); });

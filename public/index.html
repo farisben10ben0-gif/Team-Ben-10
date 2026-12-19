@@ -6,110 +6,188 @@
 <title>TEAM BEN 10 — ULTIMATE HQ</title>
 <link rel="icon" type="image/jpeg" href="/assets/logo.jpg">
 <link rel="apple-touch-icon" href="/assets/logo.jpg">
-<meta name="description" content="المقر الرسمي لفريق TEAM BEN 10">
+<meta name="description" content="المقر الرسمي لفريق TEAM BEN 10 — حسابات، منشورات، شات لحظي وتوثيق">
+<meta name="theme-color" content="#030604">
+<link rel="preload" as="image" href="/assets/logo.jpg">
 <style>
-:root{--bg:#050807;--bg2:#0a0f0c;--card:rgba(16,24,19,.82);--card2:rgba(22,34,26,.9);--line:rgba(0,255,65,.18);--neon:#22ff4d;--neon2:#00c853;--text:#eafff1;--muted:#9db8a8;--danger:#ff5c6c;--warn:#ffc857;--radius:18px}
-*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overflow-x:hidden}
-body{background:radial-gradient(900px 500px at 85% -10%,rgba(0,200,83,.16),transparent 60%),radial-gradient(700px 420px at 0% 110%,rgba(0,255,65,.08),transparent 60%),var(--bg);min-height:100dvh}
+:root{--bg:#030604;--bg2:#07100a;--card:rgba(13,22,16,.72);--card2:rgba(20,34,24,.85);--glass:rgba(255,255,255,.035);--line:rgba(0,255,65,.16);--line2:rgba(0,255,65,.34);--neon:#2bff57;--neon2:#00c853;--neon-soft:rgba(0,255,65,.12);--text:#effff3;--muted:#a7c2b0;--faint:#71917d;--danger:#ff5c6c;--warn:#ffc857;--radius:20px;--radius-sm:14px;--shadow:0 18px 44px rgba(0,0,0,.5);--glow:0 0 24px rgba(0,255,65,.22)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;overflow-x:hidden}
+body{background:
+ radial-gradient(1000px 560px at 88% -12%,rgba(0,220,90,.17),transparent 62%),
+ radial-gradient(820px 500px at -10% 108%,rgba(0,255,65,.09),transparent 60%),
+ radial-gradient(560px 380px at 55% 45%,rgba(0,140,60,.05),transparent 65%),
+ linear-gradient(180deg,#040805,var(--bg) 320px);min-height:100dvh;line-height:1.65}
+::selection{background:rgba(0,255,65,.35);color:#eafff1}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:rgba(0,255,65,.25);border-radius:99px}::-webkit-scrollbar-track{background:transparent}
 a{color:var(--neon)}button,input,textarea,select{font:inherit}
-:focus-visible{outline:2px solid var(--neon);outline-offset:2px;border-radius:8px}
-.btn{background:linear-gradient(135deg,var(--neon2),#00e676);color:#03130a;border:0;border-radius:12px;padding:10px 18px;font-weight:700;cursor:pointer;transition:.2s}
-.btn:hover{filter:brightness(1.12);transform:translateY(-1px)}
-.btn.ghost{background:transparent;color:var(--neon);border:1px solid var(--line)}
-.btn.danger{background:transparent;color:var(--danger);border:1px solid rgba(255,92,108,.4)}
-.btn.small{padding:6px 12px;font-size:.85rem;border-radius:10px}
+:focus-visible{outline:2px solid var(--neon);outline-offset:2px;border-radius:10px;box-shadow:0 0 0 4px rgba(0,255,65,.15)}
+.skip-link{position:fixed;top:-60px;inset-inline-start:14px;z-index:200;background:#062b16;color:var(--neon);border:1px solid var(--neon);border-radius:12px;padding:9px 16px;transition:top .2s}
+.skip-link:focus{top:12px}
+.btn{background:linear-gradient(135deg,#00e676,var(--neon) 55%,#7dff9a);color:#02150a;border:0;border-radius:14px;padding:11px 20px;font-weight:800;cursor:pointer;transition:transform .18s,filter .18s,box-shadow .18s;box-shadow:0 8px 22px rgba(0,220,90,.22)}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,220,90,.3)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.ghost{background:var(--glass);color:var(--neon);border:1px solid var(--line);box-shadow:none;backdrop-filter:blur(8px)}
+.btn.ghost:hover{border-color:var(--line2);background:var(--neon-soft)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid rgba(255,92,108,.45);box-shadow:none}
+.btn.small{padding:7px 14px;font-size:.86rem;border-radius:11px}
 .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
-.icon-btn{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:10px;padding:6px 9px;cursor:pointer;font-size:.9rem}
-.icon-btn:hover{color:var(--neon);border-color:var(--line)}
-input,textarea,select{width:100%;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 13px;margin:5px 0 12px}
-input::placeholder,textarea::placeholder{color:#6f8a7a}
+.icon-btn{background:transparent;border:1px solid transparent;color:var(--muted);border-radius:11px;padding:7px 10px;cursor:pointer;font-size:.9rem;transition:.16s}
+.icon-btn:hover{color:var(--neon);border-color:var(--line);background:var(--neon-soft)}
+.icon-btn.liked{color:var(--neon);border-color:var(--line2);background:var(--neon-soft)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
+.pop{animation:pop .32s ease}
+input,textarea,select{width:100%;background:rgba(0,0,0,.5);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px 14px;margin:5px 0 12px;transition:border-color .16s,box-shadow .16s}
+input:focus,textarea:focus,select:focus{border-color:var(--line2);box-shadow:0 0 0 3px rgba(0,255,65,.13);outline:none}
+input::placeholder,textarea::placeholder{color:var(--faint)}
 label{font-size:.9rem;color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(10px);box-shadow:0 10px 34px rgba(0,0,0,.45)}
-.logo{font-weight:900;letter-spacing:.06em;font-size:1.25rem}
-.logo .ten{color:var(--neon);text-shadow:0 0 14px rgba(0,255,65,.55)}
-.logo small{display:block;font-size:.62rem;letter-spacing:.34em;color:var(--muted);font-weight:600}
-.logo-img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,1,.65);box-shadow:0 0 22px rgba(0,255,1,.45);flex:none;background:#000}
-.logo-img.lg{width:112px;height:112px;box-shadow:0 0 38px rgba(0,255,1,.5)}
+.card{background:linear-gradient(165deg,rgba(255,255,255,.045),transparent 42%),var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:19px;backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.card.hoverable{transition:transform .2s,border-color .2s,box-shadow .2s}
+.card.hoverable:hover{transform:translateY(-3px);border-color:var(--line2);box-shadow:var(--shadow),var(--glow)}
+.logo{font-weight:900;letter-spacing:.05em;font-size:1.28rem;line-height:1.25}
+.logo .ten{color:var(--neon);text-shadow:0 0 16px rgba(0,255,65,.6)}
+.logo small{display:block;font-size:.6rem;letter-spacing:.36em;color:var(--muted);font-weight:700}
+.logo-img{width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid rgba(0,255,1,.65);box-shadow:0 0 24px rgba(0,255,1,.42);flex:none;background:#000}
+.logo-img.lg{width:118px;height:118px;box-shadow:0 0 46px rgba(0,255,1,.5)}
 .logo-img.sm{width:40px;height:40px}
+@keyframes pulseGlow{0%,100%{box-shadow:0 0 34px rgba(0,255,1,.38)}50%{box-shadow:0 0 58px rgba(0,255,1,.62)}}
+.hero-logo{animation:pulseGlow 3.6s ease-in-out infinite}
 .omnitrix{width:44px;height:44px;border-radius:50%;border:3px solid var(--neon);display:grid;place-items:center;box-shadow:0 0 18px rgba(0,255,65,.35),inset 0 0 12px rgba(0,255,65,.25);flex:none}
 .omnitrix::before{content:"";width:20px;height:20px;background:var(--neon);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);filter:drop-shadow(0 0 6px rgba(0,255,65,.8))}
 /* auth */
-.auth-wrap{min-height:100dvh;display:grid;place-items:center;padding:20px}
-.auth-box{width:min(440px,100%)}
+.auth-wrap{min-height:100dvh;display:grid;place-items:center;padding:20px;position:relative}
+.auth-box{width:min(460px,100%);position:relative;overflow:hidden}
+.auth-box::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,transparent,var(--neon),transparent)}
 .auth-head{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.feature-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--neon-soft);color:var(--muted);border-radius:999px;padding:4px 12px;font-size:.8rem;cursor:pointer;transition:.16s;text-decoration:none}
+button.chip:hover,a.chip:hover{color:var(--neon);border-color:var(--line2);transform:translateY(-1px)}
+.chip b{color:var(--neon)}
 .tabs{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
-.tab{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 16px;cursor:pointer}
-.tab.active{background:rgba(0,255,65,.14);color:var(--neon);border-color:var(--neon)}
-.msg{border-radius:12px;padding:11px 14px;margin:10px 0;font-size:.92rem;display:none}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 17px;cursor:pointer;transition:.16s}
+.tab:hover{color:var(--neon);border-color:var(--line2)}
+.tab.active{background:linear-gradient(135deg,rgba(0,230,118,.25),rgba(0,255,65,.12));color:var(--neon);border-color:var(--neon);font-weight:800;box-shadow:var(--glow)}
+.msg{border-radius:14px;padding:12px 15px;margin:10px 0;font-size:.93rem;display:none}
 .msg.err{display:block;background:rgba(255,92,108,.12);border:1px solid rgba(255,92,108,.4);color:#ffb3ba}
 .msg.ok{display:block;background:rgba(0,255,65,.1);border:1px solid var(--line);color:var(--neon)}
 /* layout */
 .layout{display:grid;grid-template-columns:250px 1fr;min-height:100dvh}
-.sidebar{position:sticky;top:0;height:100dvh;padding:20px 14px;border-inline-end:1px solid var(--line);background:rgba(5,10,7,.75);backdrop-filter:blur(12px);display:flex;flex-direction:column;gap:6px;overflow-y:auto}
-.nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:transparent;border:1px solid transparent;color:var(--text);padding:11px 13px;border-radius:13px;cursor:pointer;transition:.18s}
-.nav-item:hover{background:rgba(0,255,65,.07)}
-.nav-item.active{background:rgba(0,255,65,.13);border-color:var(--line);color:var(--neon)}
+.sidebar{position:sticky;top:0;height:100dvh;padding:22px 14px;border-inline-end:1px solid var(--line);background:linear-gradient(180deg,rgba(8,18,11,.88),rgba(4,9,6,.82));backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:5px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:transparent;border:1px solid transparent;color:var(--text);padding:11px 13px;border-radius:14px;cursor:pointer;transition:.18s;position:relative}
+.nav-item:hover{background:rgba(0,255,65,.07);transform:translateX(-2px)}
+[dir="ltr"] .nav-item:hover{transform:translateX(2px)}
+.nav-item.active{background:linear-gradient(120deg,rgba(0,255,65,.16),rgba(0,255,65,.05));border-color:var(--line);color:var(--neon);font-weight:800}
+.nav-item.active::before{content:"";position:absolute;inset-inline-start:-14px;top:22%;bottom:22%;width:3px;border-radius:99px;background:var(--neon);box-shadow:0 0 12px rgba(0,255,65,.8)}
 .nav-item .badge{margin-inline-start:auto}
-.badge{background:var(--neon);color:#03130a;border-radius:999px;min-width:21px;height:21px;display:inline-grid;place-items:center;font-size:.72rem;font-weight:800;padding:0 6px}
-.main{padding:22px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
-.topbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.topbar h1{font-size:1.45rem;margin:0}
+.badge{background:var(--neon);color:#02150a;border-radius:999px;min-width:21px;height:21px;display:inline-grid;place-items:center;font-size:.72rem;font-weight:800;padding:0 6px;box-shadow:0 0 12px rgba(0,255,65,.5)}
+.main{padding:26px;max-width:1060px;width:100%;margin:0 auto;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h1{font-size:1.55rem;margin:0;font-weight:900;letter-spacing:-.01em}
+.topbar .kicker{display:block;font-size:.68rem;letter-spacing:.32em;color:var(--neon);font-weight:800}
 .grid{display:grid;gap:16px}.grid.cols2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .grid.cols4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.stat{text-align:center}.stat b{font-size:1.7rem;color:var(--neon);display:block}
-.muted{color:var(--muted);font-size:.9rem}.small{font-size:.82rem}
+.stat{text-align:center;position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;inset:auto 18% 0;height:2px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:.55}
+.stat b{font-size:1.85rem;color:var(--neon);display:block;text-shadow:0 0 18px rgba(0,255,65,.35);line-height:1.25}
+.stat .ic{font-size:1.25rem;display:block;margin-bottom:2px}
+.muted{color:var(--muted);font-size:.92rem}.small{font-size:.83rem}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spacer{flex:1}
-.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:#12351f;display:grid;place-items:center;font-weight:800;color:var(--neon);flex:none;overflow:hidden}
+.avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--line);background:linear-gradient(145deg,#14532a,#0a2e18);display:grid;place-items:center;font-weight:800;color:var(--neon);flex:none;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
-.avatar.lg{width:92px;height:92px;font-size:2rem}.avatar.sm{width:34px;height:34px;font-size:.85rem}
-.verified{color:var(--neon);font-size:.95em}
-.role{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
-.role.developer{color:#03130a;background:var(--neon);font-weight:800;border-color:var(--neon)}
-.role.moderator{color:var(--warn);border-color:rgba(255,200,87,.5)}
-.post-img{width:100%;border-radius:14px;margin-top:10px;max-height:460px;object-fit:cover}
+.avatar.lg{width:96px;height:96px;font-size:2rem;border-color:var(--line2);box-shadow:var(--glow)}
+.avatar.sm{width:34px;height:34px;font-size:.85rem}
+.verified{color:var(--neon);font-size:.95em;text-shadow:0 0 10px rgba(0,255,65,.55)}
+.role{font-size:.7rem;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted);white-space:nowrap}
+.role.developer{color:#02150a;background:linear-gradient(135deg,#00e676,var(--neon));font-weight:800;border-color:var(--neon)}
+.role.moderator{color:var(--warn);border-color:rgba(255,200,87,.5);background:rgba(255,200,87,.08)}
+.post-card{margin-bottom:16px;transition:transform .2s,border-color .2s}
+.post-card:hover{border-color:var(--line2)}
+.post-card.official{border-color:rgba(0,255,65,.45);background:linear-gradient(165deg,rgba(0,255,65,.07),transparent 45%),var(--card)}
+.official-badge{display:inline-flex;gap:4px;align-items:center;color:#02150a;background:linear-gradient(135deg,#00e676,var(--neon));font-weight:800;font-size:.72rem;border-radius:999px;padding:2px 10px}
+.post-body{white-space:pre-wrap;word-break:break-word;line-height:1.85;margin:10px 0}
+.post-body .tag,.post-body .mention{color:var(--neon);font-weight:700;cursor:pointer;text-decoration:none}
+.post-body .tag:hover,.post-body .mention:hover{text-decoration:underline}
+.post-img{width:100%;border-radius:16px;margin-top:10px;max-height:470px;object-fit:cover;border:1px solid var(--line)}
 .post-imgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.shared{border:1px dashed var(--line);border-radius:14px;padding:12px;margin-top:10px;background:rgba(0,0,0,.3)}
-.comment{border-inline-start:2px solid var(--line);padding:8px 12px;margin:8px 0}
+.shared{border:1px dashed var(--line2);border-radius:16px;padding:13px;margin-top:11px;background:rgba(0,0,0,.32)}
+.comment{border-inline-start:2px solid var(--line);padding:9px 13px;margin:8px 0;background:rgba(255,255,255,.02);border-radius:0 14px 14px 0}
+[dir="ltr"] .comment{border-radius:14px 0 0 14px}
 .comment.reply{margin-inline-start:26px}
-.empty{text-align:center;color:var(--muted);padding:34px 14px}
-.spinner{width:34px;height:34px;border:3px solid var(--line);border-top-color:var(--neon);border-radius:50%;animation:spin .8s linear infinite;margin:40px auto}
+.empty{text-align:center;color:var(--muted);padding:38px 16px}
+.empty .empty-ic{font-size:2.4rem;display:block;margin-bottom:8px;filter:drop-shadow(0 0 14px rgba(0,255,65,.35))}
+.spinner{width:36px;height:36px;border:3px solid var(--line);border-top-color:var(--neon);border-radius:50%;animation:spin .8s linear infinite;margin:42px auto;box-shadow:var(--glow)}
 @keyframes spin{to{transform:rotate(360deg)}}
-.fade-in{animation:fade .35s ease both}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fade-in{animation:fade .4s ease both}@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stagger>*{animation:fade .45s ease both}
+.stagger>*:nth-child(2){animation-delay:.05s}.stagger>*:nth-child(3){animation-delay:.1s}
+.stagger>*:nth-child(4){animation-delay:.15s}.stagger>*:nth-child(5){animation-delay:.2s}
+.stagger>*:nth-child(6){animation-delay:.25s}
+.skeleton{border-radius:var(--radius);border:1px solid var(--line);padding:19px;margin-bottom:16px;background:var(--card);overflow:hidden}
+.sk{border-radius:10px;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(0,255,65,.13) 50%,rgba(255,255,255,.05) 60%);background-size:200% 100%;animation:shimmer 1.4s infinite}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+/* hero */
+.hero{position:relative;overflow:hidden;text-align:center;padding:34px 22px 28px;margin-bottom:18px}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(520px 260px at 50% -60px,rgba(0,255,65,.22),transparent 70%);pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(0,255,65,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,65,.05) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 90% at 50% 0,#000,transparent);pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero h2{font-size:clamp(1.5rem,4.5vw,2.3rem);margin:14px 0 4px;font-weight:900}
+.hero .tagline{color:var(--muted);max-width:560px;margin:0 auto}
+.searchbar{display:flex;gap:9px;max-width:620px;margin:20px auto 0}
+.searchbar input{margin:0;flex:1;border-radius:999px;padding-inline:20px;background:rgba(0,0,0,.55)}
+.searchbar .btn{border-radius:999px}
 /* chat */
 .chat-box{display:flex;flex-direction:column;height:min(72dvh,760px)}
-.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px}
-.bubble{max-width:min(78%,560px);background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:9px 13px;align-self:flex-start;word-break:break-word}
-.bubble.mine{align-self:flex-end;background:rgba(0,200,83,.18);border-color:rgba(0,255,65,.4)}
-.bubble img{max-width:100%;border-radius:12px;margin-top:6px}
-.chat-input{display:flex;gap:8px;align-items:flex-end;padding-top:10px}
-.chat-input textarea{margin:0;resize:none;max-height:110px}
-.emoji-row{display:flex;gap:2px;flex-wrap:wrap;padding-top:8px}
-.emoji-row button{background:none;border:0;font-size:1.25rem;cursor:pointer;padding:3px;border-radius:8px}
-.emoji-row button:hover{background:rgba(0,255,65,.12)}
+.chat-msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:6px 2px;scroll-behavior:smooth}
+.bubble{max-width:min(78%,560px);background:var(--card2);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:10px 14px;align-self:flex-start;word-break:break-word;animation:fade .3s ease both}
+[dir="ltr"] .bubble{border-radius:18px 18px 6px 18px}
+.bubble.mine{align-self:flex-end;background:linear-gradient(150deg,rgba(0,230,118,.24),rgba(0,200,83,.13));border-color:rgba(0,255,65,.42);border-radius:18px 18px 6px 18px}
+[dir="ltr"] .bubble.mine{border-radius:18px 18px 18px 6px}
+.bubble img{max-width:100%;border-radius:13px;margin-top:6px}
+.chat-input{display:flex;gap:8px;align-items:flex-end;padding-top:11px}
+.chat-input textarea{margin:0;resize:none;max-height:120px;border-radius:18px}
+.emoji-row{display:flex;gap:2px;flex-wrap:wrap;padding-top:9px}
+.emoji-row button{background:none;border:0;font-size:1.28rem;cursor:pointer;padding:4px;border-radius:9px;transition:.15s}
+.emoji-row button:hover{background:rgba(0,255,65,.13);transform:scale(1.18)}
 .dot{width:9px;height:9px;border-radius:50%;background:#4a5a50;display:inline-block}
-.dot.on{background:var(--neon);box-shadow:0 0 8px rgba(0,255,65,.8)}
-.cover{height:150px;border-radius:var(--radius);background:linear-gradient(120deg,#062b16,#0a3d20 55%,#04150b);background-size:cover;background-position:center;border:1px solid var(--line)}
-.toast{position:fixed;bottom:92px;inset-inline-start:50%;transform:translateX(50%);background:#0d1f13;border:1px solid var(--neon);color:var(--text);padding:12px 20px;border-radius:14px;z-index:99;box-shadow:0 12px 34px rgba(0,0,0,.6);max-width:92vw;text-align:center}
+.dot.on{background:var(--neon);box-shadow:0 0 9px rgba(0,255,65,.85)}
+.cover{height:168px;border-radius:var(--radius);background:radial-gradient(600px 200px at 80% 0,rgba(0,255,65,.28),transparent 65%),linear-gradient(120deg,#062b16,#0a3d20 55%,#04150b);background-size:cover;background-position:center;border:1px solid var(--line)}
+.toast{position:fixed;bottom:96px;inset-inline-start:50%;transform:translateX(50%);background:rgba(10,28,16,.96);border:1px solid var(--neon);color:var(--text);padding:13px 22px;border-radius:16px;z-index:120;box-shadow:0 16px 40px rgba(0,0,0,.65),var(--glow);max-width:92vw;text-align:center;animation:toastIn .3s cubic-bezier(.2,1.4,.4,1) both;backdrop-filter:blur(10px)}
+.toast.err{border-color:var(--danger);box-shadow:0 16px 40px rgba(0,0,0,.65)}
 [dir="ltr"] .toast{transform:translateX(-50%)}
-.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:80;padding:16px}
+@keyframes toastIn{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.74);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:90;padding:16px}
 .modal{width:min(560px,100%);max-height:90dvh;overflow-y:auto}
+.progress{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px 0}
+.progress>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--neon2),var(--neon));box-shadow:0 0 14px rgba(0,255,65,.6);transition:width .35s ease}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem}
-th,td{padding:9px 8px;border-bottom:1px solid rgba(0,255,65,.1);text-align:start;vertical-align:top}
+th,td{padding:10px 9px;border-bottom:1px solid rgba(0,255,65,.1);text-align:start;vertical-align:top}
+th{color:var(--neon);font-size:.8rem;letter-spacing:.04em}
+tr{transition:background .15s}tbody tr:hover{background:rgba(0,255,65,.04)}
+.notif-ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--neon-soft);border:1px solid var(--line);font-size:1.15rem;flex:none}
+.char-count{font-size:.76rem;color:var(--faint)}
 .bottom-nav{display:none}
 @media(max-width:820px){
  .layout{grid-template-columns:1fr}
  .sidebar{display:none}
  .main{padding:16px 13px 96px}
- .bottom-nav{display:flex;position:fixed;bottom:0;inset-inline:0;background:rgba(6,12,8,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:60;padding:6px 4px calc(6px + env(safe-area-inset-bottom));overflow-x:auto}
- .bottom-nav button{flex:1;min-width:56px;background:none;border:0;color:var(--muted);font-size:.68rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;cursor:pointer;position:relative}
- .bottom-nav button.active{color:var(--neon);background:rgba(0,255,65,.1)}
- .bottom-nav .ic{font-size:1.25rem;line-height:1}
+ .bottom-nav{display:flex;position:fixed;bottom:10px;inset-inline:10px;background:rgba(6,14,9,.92);backdrop-filter:blur(18px);border:1px solid var(--line2);border-radius:22px;z-index:60;padding:7px 5px calc(7px + env(safe-area-inset-bottom));overflow-x:auto;box-shadow:0 18px 44px rgba(0,0,0,.6),var(--glow);scrollbar-width:none}
+ .bottom-nav::-webkit-scrollbar{display:none}
+ .bottom-nav button{flex:1;min-width:57px;background:none;border:0;color:var(--muted);font-size:.66rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border-radius:15px;cursor:pointer;position:relative;transition:.18s;white-space:nowrap}
+ .bottom-nav button.active{color:var(--neon);background:linear-gradient(160deg,rgba(0,255,65,.18),rgba(0,255,65,.05));font-weight:800}
+ .bottom-nav button.active::after{content:"";position:absolute;bottom:3px;width:16px;height:3px;border-radius:99px;background:var(--neon);box-shadow:0 0 10px rgba(0,255,65,.85)}
+ .bottom-nav .ic{font-size:1.28rem;line-height:1}
  .bottom-nav .badge{position:absolute;top:0;inset-inline-end:8px}
  .chat-box{height:calc(100dvh - 250px)}
  .bubble{max-width:88%}
- .topbar h1{font-size:1.2rem}
+ .topbar h1{font-size:1.28rem}
+ .hero{padding:26px 16px 22px}
+ .card{padding:16px}
 }
-@media(min-width:821px) and (max-width:1100px){.layout{grid-template-columns:210px 1fr}.main{padding:18px}}
+@media(min-width:821px) and (max-width:1100px){.layout{grid-template-columns:212px 1fr}.main{padding:20px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -126,7 +204,12 @@ const I18N={
  zh:{hq:'总部 HQ',posts:'帖子',chat:'公共聊天',dm:'私信',members:'成员',ai:'AI 助手',notifications:'通知',settings:'设置',admin:'管理面板',help:'指南',logout:'退出登录',welcome:'欢迎',membersStat:'成员',postsStat:'帖子',online:'当前在线',verified:'已认证',announcements:'团队新闻与公告',latest:'最新帖子',active:'活跃成员',shortcuts:'快捷入口',loading:'加载中…',empty:'暂无内容'}};
 const t=k=>(I18N[state.lang]||I18N.ar)[k]||k;
 function applyLang(){document.documentElement.lang=state.lang==='zh'?'zh-CN':state.lang;document.documentElement.dir=state.lang==='ar'?'rtl':'ltr';localStorage.setItem('tb10_lang',state.lang);}
-function toast(text){document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.textContent=text;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
+function toast(text,type){document.querySelector('.toast')?.remove();const d=document.createElement('div');d.className='toast'+(type==='err'?' err':'');d.setAttribute('role','status');d.setAttribute('aria-live','polite');d.textContent=(type==='err'?'⚠ ':'⬢ ')+text;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
+function skeletonCards(n=3){return Array.from({length:n},()=>'<div class="skeleton" aria-hidden="true"><div class="row"><div class="sk" style="width:46px;height:46px;border-radius:50%"></div><div style="flex:1"><div class="sk" style="height:14px;width:45%"></div><div class="sk" style="height:11px;width:30%;margin-top:8px"></div></div></div><div class="sk" style="height:13px;margin-top:16px"></div><div class="sk" style="height:13px;width:72%;margin-top:9px"></div></div>').join('')+'<span class="muted small" role="status">'+t('loading')+'</span>';}
+function emptyState(icon,text,actionHtml=''){return `<div class="card empty fade-in"><span class="empty-ic" aria-hidden="true">${icon}</span>${esc(text)}${actionHtml?'<div style="margin-top:14px">'+actionHtml+'</div>':''}</div>`;}
+function richText(text){let h=esc(text);h=h.replace(/#([\p{L}\p{N}_]{1,40})/gu,'<a class="tag" href="#" onclick="return goHashtag(\'$1\')">#$1</a>');h=h.replace(/@([a-zA-Z0-9_.]{3,30})/g,(m,n)=>'<a class="mention" href="#" onclick="return goProfile(\''+n.replace(/\.+$/,'')+'\')">@'+n+'</a>');return h;}
+function goHashtag(tag){state.postTab='latest';state.pendingHashtag=tag;state.view='posts';renderShell();return false;}
+function relTime(ts){const d=Date.now()-ts;const m=Math.floor(d/60000);if(m<1)return 'الآن';if(m<60)return 'قبل '+m+' دقيقة';const h=Math.floor(m/60);if(h<24)return 'قبل '+h+' ساعة';const dd=Math.floor(h/24);if(dd<7)return 'قبل '+dd+' يوم';return timeAgo(ts);}
 async function api(method,path,data){
  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(state.csrf?{'x-csrf':state.csrf}:{})},body:data===undefined?undefined:JSON.stringify(data)});
  let j={};try{j=await r.json();}catch{}
@@ -143,24 +226,19 @@ async function pickImages(input,cb){const files=[...input.files].slice(0,4);cons
 let authTab='login';
 function renderAuth(message='',isError=false){
  applyLang();
- const resetToken=new URLSearchParams(location.search).get('reset');
  $('#app').innerHTML=`<div class="auth-wrap"><div class="auth-box card fade-in">
   <div class="auth-head"><img class="logo-img" src="/assets/logo.jpg" alt="شعار TEAM BEN 10"><div class="logo">TEAM BEN <span class="ten">10</span><small>ULTIMATE HQ PLATFORM</small></div></div>
   <p class="muted">المقر الرسمي للتيم: حسابات، منشورات، شات لحظي، توثيق، ومساعد ذكاء اصطناعي محلي الوضع ما لم تربط الإدارة خدمة خارجية.</p>
-  ${resetToken?`<h2>تعيين كلمة مرور جديدة</h2><form id="reset-form"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input type="password" id="reset-pw" required minlength="8" autocomplete="new-password"><button class="btn" style="width:100%">حفظ كلمة المرور</button></form>`
-  :`<div class="tabs" role="tablist">
+  <div class="feature-chips" aria-label="مزايا المقر"><span class="chip">⬢ شات لحظي</span><span class="chip">✔ توثيق رسمي</span><span class="chip">▦ منشورات وهاشتاقات</span><span class="chip">🛡 رتب بإشراف المالكين</span></div>
+  <div class="tabs" role="tablist">
     <button class="tab ${authTab==='login'?'active':''}" onclick="authTab='login';renderAuth()">تسجيل الدخول</button>
-    <button class="tab ${authTab==='register'?'active':''}" onclick="authTab='register';renderAuth()">إنشاء حساب</button>
-    <button class="tab ${authTab==='forgot'?'active':''}" onclick="authTab='forgot';renderAuth()">استعادة كلمة المرور</button></div>
+    <button class="tab ${authTab==='register'?'active':''}" onclick="authTab='register';renderAuth()">إنشاء حساب</button></div>
    <div class="msg ${message?(isError?'err':'ok'):''}">${esc(message)}</div>
-   ${authTab==='login'?`<form id="login-form"><label>اسم المستخدم أو البريد</label><input id="li-id" required autocomplete="username" dir="ltr"><label>كلمة المرور</label><input type="password" id="li-pw" required autocomplete="current-password"><button class="btn" style="width:100%">دخول المقر</button></form>`
-   :authTab==='register'?`<form id="reg-form"><label>الاسم الظاهر</label><input id="rg-name" required maxlength="60"><label>اسم المستخدم (إنجليزي)</label><input id="rg-user" required pattern="[a-z0-9][a-z0-9._]{1,28}[a-z0-9]" dir="ltr" placeholder="faris"><label>البريد الإلكتروني</label><input type="email" id="rg-email" required dir="ltr"><label>رمز إعداد المالك (فقط إن كنت فارس أو آدم وطُلب منك)</label><input id="rg-owner" dir="ltr" autocomplete="off"><label>كلمة المرور (8 أحرف على الأقل)</label><input type="password" id="rg-pw" required minlength="8" autocomplete="new-password"><button class="btn" style="width:100%">إرسال طلب الانضمام</button><p class="muted small">أول حساب على قاعدة فارغة يصبح المطور المؤسس. كل حساب بعده يحتاج موافقة الإدارة قبل الدخول.</p></form>`
-   :`<form id="forgot-form"><label>البريد الإلكتروني</label><input type="email" id="fg-email" required dir="ltr"><button class="btn" style="width:100%">طلب رابط إعادة تعيين</button><p class="muted small">إن لم تكن خدمة بريد مربوطة من الإدارة، اطلب من المطور توليد رابط من لوحة الإدارة.</p></form>`}`}
+   ${authTab==='login'?`<form id="login-form"><label>اسم المستخدم أو البريد</label><input id="li-id" required autocomplete="username" dir="ltr"><label>كلمة المرور</label><input type="password" id="li-pw" required autocomplete="current-password"><button class="btn" style="width:100%">دخول المقر</button><p class="muted small">احفظ كلمة مرورك جيداً: لا توجد استعادة لكلمة المرور المنسية. تغييرها متاح من الإعدادات بعد تسجيل الدخول.</p></form>`
+   :`<form id="reg-form"><label>الاسم الظاهر</label><input id="rg-name" required maxlength="60"><label>اسم المستخدم (إنجليزي)</label><input id="rg-user" required pattern="[a-z0-9][a-z0-9._]{1,28}[a-z0-9]" dir="ltr" placeholder="faris"><label>البريد الإلكتروني</label><input type="email" id="rg-email" required dir="ltr"><label>كلمة المرور (8 أحرف على الأقل)</label><input type="password" id="rg-pw" required minlength="8" autocomplete="new-password"><button class="btn" style="width:100%">إرسال طلب الانضمام</button><p class="muted small">أول حساب على قاعدة فارغة يصبح المطور المؤسس. كل حساب بعده يحتاج موافقة الإدارة قبل الدخول. احفظ كلمة مرورك: لا توجد استعادة لها إن نسيتها.</p></form>`}
  </div></div>`;
  const lf=$('#login-form'); if(lf)lf.onsubmit=async e=>{e.preventDefault();try{const j=await api('POST','/api/auth/login',{identifier:$('#li-id').value,password:$('#li-pw').value});state.csrf=j.csrf;await boot();}catch(err){renderAuth(err.message,true);}};
- const rf=$('#reg-form'); if(rf)rf.onsubmit=async e=>{e.preventDefault();try{const j=await api('POST','/api/auth/register',{displayName:$('#rg-name').value,username:$('#rg-user').value,email:$('#rg-email').value,password:$('#rg-pw').value,ownerCode:$('#rg-owner').value});if(j.bootstrap){state.csrf=j.csrf;await boot();toast('أنت المطور المؤسس للمقر');}else{authTab='login';renderAuth(j.message);} }catch(err){renderAuth(err.message,true);}};
- const ff=$('#forgot-form'); if(ff)ff.onsubmit=async e=>{e.preventDefault();try{const j=await api('POST','/api/auth/forgot',{email:$('#fg-email').value});renderAuth(j.message);}catch(err){renderAuth(err.message,true);}};
- const rsf=$('#reset-form'); if(rsf)rsf.onsubmit=async e=>{e.preventDefault();try{const j=await api('POST','/api/auth/reset',{token:resetToken,password:$('#reset-pw').value});history.replaceState({},'',location.pathname);authTab='login';renderAuth(j.message);}catch(err){renderAuth(err.message,true);}};
+ const rf=$('#reg-form'); if(rf)rf.onsubmit=async e=>{e.preventDefault();try{const j=await api('POST','/api/auth/register',{displayName:$('#rg-name').value,username:$('#rg-user').value,email:$('#rg-email').value,password:$('#rg-pw').value});if(j.bootstrap){state.csrf=j.csrf;await boot();toast('أنت المطور المؤسس للمقر');}else{authTab='login';renderAuth(j.message);} }catch(err){renderAuth(err.message,true);}};
  selftestMark();
 }
 function navItems(){const items=[['hq','⌂'],['posts','▦'],['chat','💬'],['dm','✉'],['members','👥'],['ai','⬢'],['notifications','🔔'],['settings','⚙'],['help','؟']];
@@ -168,23 +246,23 @@ function navItems(){const items=[['hq','⌂'],['posts','▦'],['chat','💬'],['
 function renderShell(){
  applyLang();
  const items=navItems();
- $('#app').innerHTML=`<div class="layout">
+ $('#app').innerHTML=`<a class="skip-link" href="#main">تخطي إلى المحتوى</a><div class="layout">
   <aside class="sidebar">
    <div class="row" style="padding:4px 6px 16px"><img class="logo-img" src="/assets/logo.jpg" alt="شعار TEAM BEN 10"><div class="logo">TEAM BEN <span class="ten">10</span><small>ULTIMATE HQ</small></div></div>
-   ${items.map(([v,ic])=>`<button class="nav-item ${state.view===v?'active':''}" onclick="go('${v}')"><span aria-hidden="true">${ic}</span>${t(v)}${v==='notifications'&&state.unread?`<span class="badge">${state.unread}</span>`:''}</button>`).join('')}
+   ${items.map(([v,ic])=>`<button class="nav-item ${state.view===v?'active':''}" ${state.view===v?'aria-current="page"':''} onclick="go('${v}')"><span aria-hidden="true">${ic}</span>${t(v)}${v==='notifications'&&state.unread?`<span class="badge">${state.unread}</span>`:''}</button>`).join('')}
    <div class="spacer"></div>
    <div class="card" style="padding:12px"><div class="row">${avatarHtml(state.me,'sm')}<div style="min-width:0">${nameHtml(state.me)}</div></div>
    <button class="btn ghost small" style="width:100%;margin-top:10px" onclick="logout()">${t('logout')}</button></div>
   </aside>
-  <main class="main" id="main"><div class="spinner"></div></main>
+  <main class="main" id="main" tabindex="-1">${skeletonCards(2)}</main>
  </div>
- <nav class="bottom-nav" aria-label="التنقل">${items.map(([v,ic])=>`<button class="${state.view===v?'active':''}" onclick="go('${v}')" aria-label="${t(v)}"><span class="ic" aria-hidden="true">${ic}</span>${t(v)}${v==='notifications'&&state.unread?`<span class="badge">${state.unread}</span>`:''}</button>`).join('')}</nav>`;
+ <nav class="bottom-nav" aria-label="التنقل">${items.map(([v,ic])=>`<button class="${state.view===v?'active':''}" ${state.view===v?'aria-current="page"':''} onclick="go('${v}')" aria-label="${t(v)}"><span class="ic" aria-hidden="true">${ic}</span>${t(v)}${v==='notifications'&&state.unread?`<span class="badge">${state.unread}</span>`:''}</button>`).join('')}</nav>`;
  renderView();
 }
 async function logout(){try{await api('POST','/api/auth/logout',{});}catch{} state.me=null;state.csrf='';renderAuth('تم تسجيل الخروج');}
 function go(view){state.view=view;renderShell();}
 function goProfile(username){state.profileUser=username;state.view='profile';renderShell();return false;}
-function head(title,extra=''){return `<div class="topbar"><h1>${esc(title)}</h1><div class="spacer"></div>${extra}</div>`;}
+function head(title,extra=''){return `<div class="topbar"><div><span class="kicker">TEAM BEN 10 · ULTIMATE HQ</span><h1>${esc(title)}</h1></div><div class="spacer"></div>${extra}</div>`;}
 async function renderView(){
  const main=$('#main'); if(!main)return;
  try{
@@ -199,19 +277,20 @@ async function renderView(){
   else if(state.view==='settings')viewSettings(main);
   else if(state.view==='admin')await viewAdmin(main);
   else if(state.view==='help')viewHelp(main);
- }catch(e){main.innerHTML=head('حدث خطأ')+`<div class="card empty">${esc(e.message)}<br><br><button class="btn ghost" onclick="renderShell()">إعادة المحاولة</button></div>`;}
+  else if(state.view==='search')await viewSearch(main);
+ }catch(e){main.innerHTML=head('حدث خطأ')+emptyState('⚠',e.message,'<button class="btn ghost" onclick="renderShell()">إعادة المحاولة</button>');}
  selftestMark();
 }
 function postCard(p){
  const mine=p.author&&state.me&&p.author.id===state.me.id;
  const canMod=state.me&&(state.me.role==='moderator'||state.me.role==='developer');
- return `<article class="card fade-in" style="margin-bottom:14px">
-  <div class="row">${avatarHtml(p.author)}<div>${nameHtml(p.author)}<div class="muted small">${timeAgo(p.createdAt)}${p.editedAt?' · عُدّل':''}${p.official?' · <span style="color:var(--neon)">رسمي</span>':''}</div></div></div>
-  ${p.body?`<p style="white-space:pre-wrap;word-break:break-word">${esc(p.body)}</p>`:''}
-  ${p.images&&p.images.length?`<div class="post-imgs">${p.images.map(i=>`<img class="post-img" src="${i}" alt="صورة منشور">`).join('')}</div>`:''}
-  ${p.shared?`<div class="shared"><div class="muted small">منشور مُشارك</div><div class="row">${avatarHtml(p.shared.author,'sm')}<div>${nameHtml(p.shared.author)}</div></div><p style="white-space:pre-wrap">${esc(p.shared.body)}</p>${p.shared.images?.length?`<img class="post-img" src="${p.shared.images[0]}" alt="">`:''}</div>`:''}
+ return `<article class="card post-card fade-in ${p.official?'official':''}">
+  <div class="row">${avatarHtml(p.author)}<div>${nameHtml(p.author)}<div class="muted small"><time title="${timeAgo(p.createdAt)}">${relTime(p.createdAt)}</time>${p.editedAt?' · عُدّل':''}${p.official?' · <span class="official-badge">⬢ رسمي</span>':''}</div></div></div>
+  ${p.body?`<p class="post-body">${richText(p.body)}</p>`:''}
+  ${p.images&&p.images.length?`<div class="post-imgs">${p.images.map(i=>`<img class="post-img" loading="lazy" src="${i}" alt="صورة منشور">`).join('')}</div>`:''}
+  ${p.shared?`<div class="shared"><div class="muted small">منشور مُشارك</div><div class="row">${avatarHtml(p.shared.author,'sm')}<div>${nameHtml(p.shared.author)}</div></div><p class="post-body">${richText(p.shared.body)}</p>${p.shared.images?.length?`<img class="post-img" loading="lazy" src="${p.shared.images[0]}" alt="">`:''}</div>`:''}
   <div class="row" style="margin-top:10px">
-   <button class="icon-btn" aria-label="إعجاب" onclick="toggleLike(${p.id},this)">${p.liked?'💚':'🤍'} ${p.likes}</button>
+   <button class="icon-btn ${p.liked?'liked':''}" aria-label="إعجاب" aria-pressed="${!!p.liked}" onclick="toggleLike(${p.id},this)">${p.liked?'💚':'🤍'} ${p.likes}</button>
    <button class="icon-btn" aria-label="تعليقات" onclick="toggleComments(${p.id})">💬 ${p.comments}</button>
    <button class="icon-btn" aria-label="حفظ" onclick="toggleSave(${p.id},this)">${p.saved?'🔖 محفوظ':'🔖 حفظ'}</button>
    <button class="icon-btn" onclick="sharePost(${p.id})">↗ مشاركة</button>
@@ -222,7 +301,7 @@ function postCard(p){
   <div id="comments-${p.id}" style="display:none"></div>
  </article>`;
 }
-async function toggleLike(id,btn){try{const j=await api('POST',`/api/posts/${id}/like`,{});btn.textContent=(j.liked?'💚 ':'🤍 ')+j.likes;}catch(e){toast(e.message);}}
+async function toggleLike(id,btn){try{const j=await api('POST',`/api/posts/${id}/like`,{});btn.textContent=(j.liked?'💚 ':'🤍 ')+j.likes;btn.classList.toggle('liked',j.liked);btn.setAttribute('aria-pressed',String(j.liked));btn.classList.remove('pop');void btn.offsetWidth;btn.classList.add('pop');}catch(e){toast(e.message,'err');}}
 async function toggleSave(id,btn){try{const j=await api('POST',`/api/posts/${id}/save`,{});btn.textContent=j.saved?'🔖 محفوظ':'🔖 حفظ';}catch(e){toast(e.message);}}
 async function sharePost(id){const text=prompt('اكتب تعليقاً على المشاركة (اختياري):','');if(text===null)return;try{await api('POST','/api/posts',{body:text,sharedPostId:id});toast('تمت المشاركة داخل الموقع');renderShell();}catch(e){toast(e.message);}}
 async function editPost(id){const text=prompt('نص المنشور الجديد:','');if(text===null||!text.trim())return;try{await api('PATCH',`/api/posts/${id}`,{body:text});renderShell();}catch(e){toast(e.message);}}
@@ -230,7 +309,7 @@ async function deletePost(id){if(!confirm('حذف هذا المنشور نهائ
 async function reportItem(type,id){const reason=prompt('سبب البلاغ:','');if(!reason)return;try{await api('POST','/api/reports',{targetType:type,targetId:id,reason});toast('وصل البلاغ إلى الإدارة');}catch(e){toast(e.message);}}
 async function toggleComments(postId){
  const box=$('#comments-'+postId); if(box.style.display!=='none'){box.style.display='none';return;}
- box.style.display='block';box.innerHTML='<div class="spinner"></div>';
+ box.style.display='block'; box.innerHTML=skeletonCards(1);
  try{const j=await api('GET',`/api/posts/${postId}/comments`);
   const roots=j.comments.filter(c=>!c.parentId);
   const renderC=c=>`<div class="comment ${c.parentId?'reply':''}"><div class="row">${avatarHtml(c.author,'sm')}<div>${nameHtml(c.author)}<div class="muted small">${timeAgo(c.createdAt)}</div></div></div>
@@ -246,42 +325,93 @@ async function sendComment(e,postId,parentId){e.preventDefault();const input=$('
 async function replyComment(postId,parentId){const text=prompt('ردك:','');if(!text)return;try{await api('POST',`/api/posts/${postId}/comments`,{body:text,parentId});const box=$('#comments-'+postId);box.style.display='none';toggleComments(postId);}catch(e){toast(e.message);}}
 async function deleteComment(id,postId){if(!confirm('حذف التعليق؟'))return;try{await api('DELETE',`/api/comments/${id}`);const box=$('#comments-'+postId);box.style.display='none';toggleComments(postId);}catch(e){toast(e.message);}}
 async function viewHQ(main){
- const j=await api('GET','/api/hq');
- main.innerHTML=head(t('hq'))+`<div class="card fade-in" style="margin-bottom:16px;text-align:center"><img class="logo-img lg" src="/assets/logo.jpg" alt="شعار TEAM BEN 10"><div class="logo" style="margin-top:10px">TEAM BEN <span class="ten">10</span><small>ULTIMATE HQ PLATFORM</small></div></div><div class="card fade-in" style="margin-bottom:16px"><div class="row">${avatarHtml(state.me,'lg')}<div><h2 style="margin:0">${t('welcome')}، ${esc(state.me.displayName)} ${state.me.verified?'<span class="verified">✔</span>':''}</h2><p class="muted" style="margin:6px 0">${roleLabel(state.me.role)} · <span dir="ltr">@${esc(state.me.username)}</span></p></div></div></div>
- <div class="grid cols4" style="margin-bottom:16px">
-  <div class="card stat"><b>${j.stats.members}</b>${t('membersStat')}</div>
-  <div class="card stat"><b>${j.stats.posts}</b>${t('postsStat')}</div>
-  <div class="card stat"><b>${j.stats.online}</b>${t('online')}</div>
-  <div class="card stat"><b>${j.stats.verified}</b>${t('verified')}</div></div>
- <div class="card" style="margin-bottom:16px"><h3>${t('shortcuts')}</h3><div class="row">
-  <button class="btn ghost small" onclick="go('posts')">▦ ${t('posts')}</button><button class="btn ghost small" onclick="go('chat')">💬 ${t('chat')}</button>
-  <button class="btn ghost small" onclick="go('ai')">⬢ ${t('ai')}</button><button class="btn ghost small" onclick="go('members')">👥 ${t('members')}</button>
-  <button class="btn ghost small" onclick="go('notifications')">🔔 ${t('notifications')}${state.unread?' ('+state.unread+')':''}</button></div></div>
+ const [j,st]=await Promise.all([api('GET','/api/hq'),api('GET','/api/stats')]);
+ const statCard=(ic,v,l)=>`<div class="card stat hoverable"><span class="ic" aria-hidden="true">${ic}</span><b>${v}</b>${l}</div>`;
+ main.innerHTML=head(t('hq'))+`
+ <section class="card hero fade-in" aria-label="مقر TEAM BEN 10">
+  <img class="logo-img lg hero-logo" src="/assets/logo.jpg" alt="شعار TEAM BEN 10">
+  <h2>TEAM BEN <span style="color:var(--neon);text-shadow:0 0 22px rgba(0,255,65,.55)">10</span></h2>
+  <p class="tagline">${t('welcome')}، <b>${esc(state.me.displayName)}</b> ${state.me.verified?'<span class="verified" title="موثق">✔</span>':''} — ${roleLabel(state.me.role)} · <span dir="ltr">@${esc(state.me.username)}</span><br>المقر الرسمي للتيم: منشورات، شات لحظي، توثيق، وإدارة بإشراف المالكين.</p>
+  <form class="searchbar" role="search" onsubmit="return submitSearch(event)">
+   <input id="global-search" type="search" placeholder="ابحث عن منشور، عضو، أو #هاشتاق…" aria-label="بحث شامل في المقر">
+   <button class="btn" type="submit">بحث</button></form>
+  <div class="feature-chips" style="justify-content:center;margin-top:16px">
+   <button class="chip" onclick="go('posts')">▦ ${t('posts')}</button>
+   <button class="chip" onclick="go('chat')">💬 ${t('chat')}</button>
+   <button class="chip" onclick="go('dm')">✉ ${t('dm')}</button>
+   <button class="chip" onclick="go('ai')">⬢ ${t('ai')}</button>
+   <button class="chip" onclick="go('members')">👥 ${t('members')}</button>
+   <button class="chip" onclick="go('notifications')">🔔 ${t('notifications')}${state.unread?' <b>('+state.unread+')</b>':''}</button>
+  </div>
+ </section>
+ <div class="grid cols4 stagger" style="margin-bottom:16px">
+  ${statCard('👥',st.totals.members,t('membersStat'))}
+  ${statCard('▦',st.totals.posts,t('postsStat'))}
+  ${statCard('💬',st.totals.messages,'رسائل الشات العام')}
+  ${statCard('🟢',st.totals.online,t('online'))}
+  ${statCard('✔',st.totals.verified,t('verified'))}
+  ${statCard('💭',st.totals.comments,'التعليقات')}
+  ${statCard('📣',st.totals.announcements,'الإعلانات الرسمية')}
+  ${statCard('⬢',st.me.likesReceived,'إعجابات بمنشوراتك')}
+ </div>
  <div class="grid cols2" style="align-items:start"><div>
-  <h3>${t('announcements')}</h3>
-  ${j.announcements.length?j.announcements.map(a=>`<div class="card" style="margin-bottom:12px"><b style="color:var(--neon)">${esc(a.title)}</b><p style="white-space:pre-wrap">${esc(a.body)}</p><div class="muted small">${timeAgo(a.createdAt)}</div></div>`).join(''):`<div class="card empty">${t('empty')}</div>`}
+  <h3>📣 ${t('announcements')}</h3>
+  ${j.announcements.length?j.announcements.map(a=>`<div class="card hoverable fade-in" style="margin-bottom:12px"><b style="color:var(--neon)">${esc(a.title)}</b><p class="post-body">${richText(a.body)}</p><div class="muted small">${relTime(a.createdAt)}${a.author?' · '+esc(a.author.displayName):''}</div></div>`).join(''):emptyState('📣','لا إعلانات رسمية بعد')}
+  <h3>🔥 الأكثر تفاعلاً</h3>
+  ${st.topPosts.length?st.topPosts.map(postCard).join(''):emptyState('🔥','لا منشورات بعد — كن أول من ينشر','<button class="btn" onclick="go(\'posts\')">انشر منشوراً</button>')}
   <h3>${t('latest')}</h3>
-  ${j.latest.length?j.latest.map(postCard).join(''):`<div class="card empty">${t('empty')} — انشر أول منشور من قسم المنشورات</div>`}
- </div><div><h3>${t('active')}</h3><div class="card">${j.active.map(u=>`<div class="row" style="padding:7px 0">${avatarHtml(u,'sm')}<div>${nameHtml(u)}</div></div>`).join('')||t('empty')}</div></div></div>`;
+  ${j.latest.length?j.latest.map(postCard).join(''):emptyState('▦','لا منشورات بعد — انشر أول منشور من قسم المنشورات','<button class="btn" onclick="go(\'posts\')">إلى المنشورات</button>')}
+ </div><div>
+  <h3>⬢ هاشتاقات رائجة</h3>
+  <div class="card" style="margin-bottom:16px">${st.trending.length?'<div class="feature-chips" style="margin:0">'+st.trending.map(x=>`<button class="chip" onclick="return goHashtag('${esc(x.tag)}')">#${esc(x.tag)} <b>${x.count}</b></button>`).join('')+'</div>':'<p class="muted" style="margin:0">لا هاشتاقات بعد. جرّب #TEAMBEN10 في منشورك القادم.</p>'}</div>
+  <h3>👤 نشاطك في المقر</h3>
+  <div class="card" style="margin-bottom:16px">
+   <div class="row" style="justify-content:space-between"><span class="muted">منشوراتك</span><b>${st.me.posts}</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">تعليقاتك</span><b>${st.me.comments}</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">متابِعوك</span><b>${st.me.followers}</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">تتابع</span><b>${st.me.following}</b></div>
+   <div class="row" style="justify-content:space-between"><span class="muted">إشعارات غير مقروءة</span><b>${st.me.unread}</b></div>
+  </div>
+  <h3>🆕 أحدث الأعضاء</h3>
+  <div class="card" style="margin-bottom:16px">${st.newestMembers.map(u=>`<div class="row" style="padding:7px 0">${avatarHtml(u,'sm')}<div>${nameHtml(u)}</div></div>`).join('')||'<p class="muted">لا أعضاء بعد</p>'}</div>
+  <h3>${t('active')}</h3>
+  <div class="card">${j.active.map(u=>`<div class="row" style="padding:7px 0">${avatarHtml(u,'sm')}<div>${nameHtml(u)}</div></div>`).join('')||'<p class="muted">لا نشاط بعد</p>'}</div>
+ </div></div>`;
+}
+function submitSearch(e){e.preventDefault();const q=$('#global-search').value.trim();if(q.length<2){toast('اكتب حرفين على الأقل للبحث','err');return false;}state.searchQuery=q;state.view='search';renderShell();return false;}
+async function viewSearch(main){
+ const q=state.searchQuery||'';
+ const j=await api('GET','/api/search?q='+encodeURIComponent(q));
+ const total=j.posts.length+j.members.length+j.hashtags.length;
+ main.innerHTML=head('نتائج البحث')+`
+ <form class="searchbar" role="search" style="margin:0 0 18px;max-width:none" onsubmit="return submitSearch(event)">
+  <input id="global-search" type="search" value="${esc(q)}" placeholder="ابحث عن منشور، عضو، أو #هاشتاق…" aria-label="بحث شامل في المقر">
+  <button class="btn" type="submit">بحث</button></form>
+ ${!total?emptyState('🔍','لا نتائج حقيقية مطابقة لـ «'+q+'» في المنشورات أو الأعضاء أو الهاشتاقات')
+ :`${j.hashtags.length?'<h3>⬢ هاشتاقات</h3><div class="card" style="margin-bottom:16px"><div class="feature-chips" style="margin:0">'+j.hashtags.map(x=>`<button class="chip" onclick="return goHashtag('${esc(x.tag)}')">#${esc(x.tag)} <b>${x.count}</b></button>`).join('')+'</div></div>':''}
+  ${j.members.length?'<h3>👥 أعضاء</h3><div class="grid cols2" style="margin-bottom:16px">'+j.members.map(u=>`<div class="card hoverable"><div class="row">${avatarHtml(u)}<div>${nameHtml(u)}</div></div>${u.bio?`<p class="muted">${esc(u.bio.slice(0,140))}</p>`:''}<div class="row"><button class="btn ghost small" onclick="goProfile('${esc(u.username)}')">الملف الشخصي</button>${u.id!==state.me.id?`<button class="btn ghost small" onclick="state.dmUser=${u.id};go('dm')">رسالة خاصة</button>`:''}</div></div>`).join('')+'</div>':''}
+  ${j.posts.length?'<h3>▦ منشورات</h3>'+j.posts.map(postCard).join(''):''}`}`;
 }
 /* ---------- posts ---------- */
 async function viewPosts(main){
  main.innerHTML=head(t('posts'))+`
  <div class="card" style="margin-bottom:16px"><div class="row">${avatarHtml(state.me)}<b>منشور جديد</b></div>
-  <textarea id="composer" rows="3" maxlength="4000" placeholder="شارك التيم… #TEAMBEN10 أو منشن @username"></textarea>
+  <textarea id="composer" rows="3" maxlength="4000" aria-label="نص المنشور" placeholder="شارك التيم… #TEAMBEN10 أو منشن @username" oninput="document.getElementById('composer-count').textContent=this.value.length+' / 4000'"></textarea>
+  <div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><span class="char-count" id="composer-count">0 / 4000</span></div>
   <div id="composer-preview" class="post-imgs"></div>
   <div class="row"><label class="btn ghost small" style="cursor:pointer">🖼 صور (حتى 4)<input type="file" accept="image/*" multiple hidden onchange="pickImages(this,imgs=>{state.composerImages=imgs;$('#composer-preview').innerHTML=imgs.map(i=>'<img class=post-img src='+i+'>').join('')})"></label>
   ${state.me.role==='developer'?'<label class="row small"><input type="checkbox" id="composer-official" style="width:auto;margin:0"> منشور رسمي</label>':''}
   <div class="spacer"></div><button class="btn" onclick="publishPost()">نشر</button></div></div>
  <div class="tabs">${[['latest','الأحدث'],['popular','الشائعة'],['following','أتابعهم'],['official','رسمية التيم'],['saved','محفوظة']].map(([k,l])=>`<button class="tab ${state.postTab===k?'active':''}" onclick="state.postTab='${k}';renderShell()">${l}</button>`).join('')}</div>
  <div class="row" style="margin-bottom:14px"><input id="post-search" placeholder="بحث في المنشورات أو #هاشتاق" style="margin:0;flex:1"><button class="btn ghost" onclick="searchPosts()">بحث</button></div>
- <div id="posts-list"><div class="spinner"></div></div>`;
- await loadPosts();
+ <div id="posts-list">${skeletonCards(3)}</div>`;
+ if(state.pendingHashtag){const tag=state.pendingHashtag;state.pendingHashtag=null;$('#post-search').value='#'+tag;await loadPosts('&hashtag='+encodeURIComponent(tag));}
+ else await loadPosts();
 }
 async function loadPosts(query=''){
  const list=$('#posts-list'); if(!list)return;
  const j=await api('GET','/api/posts?tab='+state.postTab+query);
- list.innerHTML=j.posts.length?j.posts.map(postCard).join(''):`<div class="card empty">${t('empty')}</div>`;
+ list.innerHTML=j.posts.length?j.posts.map(postCard).join(''):emptyState('▦','لا منشورات هنا بعد — انشر أول منشور أو غيّر التبويب');
 }
 function searchPosts(){const q=$('#post-search').value.trim();if(q.startsWith('#'))loadPosts('&hashtag='+encodeURIComponent(q.slice(1)));else loadPosts('&q='+encodeURIComponent(q));}
 async function publishPost(){
@@ -294,9 +424,9 @@ function msgBubble(m){
  const mine=m.sender&&m.sender.id===state.me.id;
  const canMod=state.me.role==='moderator'||state.me.role==='developer';
  return `<div class="bubble ${mine?'mine':''}" id="msg-${m.id}">
-  <div class="row">${avatarHtml(m.sender,'sm')}<div>${nameHtml(m.sender)}</div><span class="muted small">${timeAgo(m.createdAt)}${m.editedAt?' · عُدّل':''}${m.pinned?' · 📌 مثبتة':''}</span></div>
+  <div class="row">${avatarHtml(m.sender,'sm')}<div>${nameHtml(m.sender)}</div><span class="muted small"><time title="${timeAgo(m.createdAt)}">${relTime(m.createdAt)}</time>${m.editedAt?' · عُدّل':''}${m.pinned?' · 📌 مثبتة':''}</span></div>
   ${m.reply?`<div class="shared small">رد على ${esc(m.reply.sender?.displayName||'')}: ${esc((m.reply.body||'').slice(0,120))}</div>`:''}
-  ${m.deleted?'<p class="muted">حُذفت هذه الرسالة</p>':`${m.body?`<p style="white-space:pre-wrap;margin:6px 0">${esc(m.body)}</p>`:''}${m.image?`<img src="${m.image}" alt="صورة مرسلة">`:''}`}
+  ${m.deleted?'<p class="muted">حُذفت هذه الرسالة</p>':`${m.body?`<p class="post-body" style="margin:6px 0">${richText(m.body)}</p>`:''}${m.image?`<img loading="lazy" src="${m.image}" alt="صورة مرسلة">`:''}`}
   ${!m.deleted?`<div class="row">
    <button class="icon-btn" onclick="setReply(${m.id},'${esc((m.body||'صورة').slice(0,40))}')">رد</button>
    ${mine?`<button class="icon-btn" onclick="editMsg(${m.id})">تعديل</button>`:''}
@@ -315,7 +445,7 @@ function chatComposer(kind){
  <div id="chat-img-preview"></div>
  <form class="chat-input" onsubmit="return sendChat(event,'${kind}')">
   <label class="btn ghost" style="cursor:pointer" aria-label="إرفاق صورة">🖼<input type="file" accept="image/*" hidden onchange="pickImages(this,imgs=>{state.${kind==='dm'?'dmImage':'chatImage'}=imgs[0]||'';$('#chat-img-preview').innerHTML=imgs[0]?'<img class=post-img style=max-width:220px src='+imgs[0]+'>':''})"></label>
-  <textarea id="chat-text" rows="1" maxlength="2000" placeholder="اكتب رسالة… @username للمنشن"></textarea>
+  <textarea id="chat-text" rows="1" maxlength="2000" aria-label="نص الرسالة" placeholder="اكتب رسالة… @username للمنشن (Enter للإرسال، Shift+Enter لسطر جديد)" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea>
   <button class="btn" aria-label="إرسال">إرسال</button></form>`;
 }
 async function sendChat(e,kind){
@@ -333,7 +463,7 @@ async function viewChat(main){
  main.innerHTML=head(t('chat'))+`
  <div class="row" style="margin-bottom:12px"><input id="chat-search" placeholder="بحث داخل الشات" value="${esc(q)}" style="margin:0;flex:1"><button class="btn ghost" onclick="state.chatQuery=$('#chat-search').value;renderShell()">بحث</button>${q?'<button class="btn ghost" onclick="state.chatQuery=\'\';renderShell()">مسح</button>':''}</div>
  ${j.pinned.length?`<div class="card" style="margin-bottom:12px;border-color:var(--neon)"><b>📌 رسائل مثبتة</b>${j.pinned.map(m=>`<p class="small" style="margin:6px 0">${esc(m.sender?.displayName||'')}: ${esc(m.body)}</p>`).join('')}</div>`:''}
- <div class="card chat-box"><div class="chat-msgs" id="chat-msgs">${j.messages.length?j.messages.map(msgBubble).join(''):`<div class="empty">${t('empty')} — ابدأ المحادثة</div>`}</div>${chatComposer('public')}</div>`;
+ <div class="card chat-box"><div class="chat-msgs" id="chat-msgs">${j.messages.length?j.messages.map(msgBubble).join(''):emptyState('💬','لا رسائل بعد — ابدأ المحادثة مع التيم')}</div>${chatComposer('public')}</div>`;
  const box=$('#chat-msgs');box.scrollTop=box.scrollHeight;
 }
 async function viewDM(main){
@@ -343,7 +473,7 @@ async function viewDM(main){
  if(state.dmUser){
    const j=await api('GET','/api/dm/'+state.dmUser);
    thread=`<div class="card chat-box" style="margin-top:14px"><div class="row">${avatarHtml(j.member)}<div>${nameHtml(j.member)}</div></div>
-   <div class="chat-msgs" id="chat-msgs" style="margin-top:10px">${j.messages.length?j.messages.map(msgBubble).join(''):`<div class="empty">${t('empty')}</div>`}</div>${chatComposer('dm')}</div>`;
+   <div class="chat-msgs" id="chat-msgs" style="margin-top:10px">${j.messages.length?j.messages.map(msgBubble).join(''):emptyState('✉','لا رسائل خاصة بعد — اكتب أول رسالة')}</div>${chatComposer('dm')}</div>`;
  }
  main.innerHTML=head(t('dm'))+`
  <div class="card"><label>محادثة جديدة مع عضو</label><div class="row"><select id="dm-select" style="margin:0;flex:1">${members.members.filter(m=>m.id!==state.me.id).map(m=>`<option value="${m.id}">${esc(m.displayName)} (@${esc(m.username)})</option>`).join('')}</select>
@@ -359,11 +489,11 @@ async function viewMembers(main){
  <div class="row" style="margin-bottom:14px"><input id="member-search" placeholder="بحث باسم العضو" value="${esc(q)}" style="margin:0;flex:1">
  <button class="btn ghost" onclick="state.memberQuery=$('#member-search').value;state.verifiedOnly=false;renderShell()">بحث</button>
  <button class="btn ${state.verifiedOnly?'':'ghost'}" onclick="state.verifiedOnly=!state.verifiedOnly;renderShell()">✔ الموثقون</button></div>
- <div class="grid cols2">${j.members.length?j.members.map(u=>`<div class="card"><div class="row">${avatarHtml(u)}<div>${nameHtml(u)}</div></div>
+ <div class="grid cols2 stagger">${j.members.length?j.members.map(u=>`<div class="card hoverable"><div class="row">${avatarHtml(u)}<div>${nameHtml(u)}</div></div>
   ${u.bio?`<p class="muted" style="white-space:pre-wrap">${esc(u.bio.slice(0,160))}</p>`:''}
   <p class="muted small">متابِعون ${u.followers} · يتابع ${u.following} · انضم ${new Date(u.createdAt).toLocaleDateString()}</p>
   <div class="row">${u.id!==state.me.id?`<button class="btn small ${u.isFollowing?'ghost':''}" onclick="toggleFollow(${u.id})">${u.isFollowing?'إلغاء المتابعة':'متابعة'}</button><button class="btn ghost small" onclick="state.dmUser=${u.id};go('dm')">رسالة خاصة</button>`:''}
-  <button class="btn ghost small" onclick="goProfile('${esc(u.username)}')">الملف الشخصي</button></div></div>`).join(''):`<div class="card empty">${t('empty')}</div>`}</div>`;
+  <button class="btn ghost small" onclick="goProfile('${esc(u.username)}')">الملف الشخصي</button></div></div>`).join(''):emptyState('👥','لا أعضاء مطابقين للبحث')}</div>`;
 }
 async function toggleFollow(id){try{await api('POST',`/api/members/${id}/follow`,{});renderShell();}catch(e){toast(e.message);}}
 async function viewProfile(main){
@@ -377,7 +507,7 @@ async function viewProfile(main){
  ${u.bio?`<p style="white-space:pre-wrap">${esc(u.bio)}</p>`:''}
  <div class="row">${u.id!==state.me.id?`<button class="btn small ${u.isFollowing?'ghost':''}" onclick="toggleFollow(${u.id})">${u.isFollowing?'إلغاء المتابعة':'متابعة'}</button><button class="btn ghost small" onclick="state.dmUser=${u.id};go('dm')">رسالة خاصة</button><button class="btn ghost small" onclick="reportItem('user',${u.id})">إبلاغ</button>`:`<button class="btn small" onclick="go('settings')">تعديل ملفي</button>`}</div></div>
  <h3>منشورات ${esc(u.displayName)}</h3>
- ${j.posts.length?j.posts.map(postCard).join(''):`<div class="card empty">${t('empty')}</div>`}`;
+ ${j.posts.length?j.posts.map(postCard).join(''):emptyState('▦','لا منشورات لهذا العضو بعد')}`;
 }
 /* ---------- AI ---------- */
 async function viewAI(main){
@@ -389,9 +519,10 @@ async function viewAI(main){
   <p class="muted" style="margin:6px 0">${external?'يُتحقق من الاتصال فعلياً عند أول رد ناجح. المفتاح في الخادم فقط ولا يظهر هنا.':'يجيب المساعد من قاعدة معرفة محلية عن Ben 10 والأومنيتريكس واستخدام الموقع، بالعربية والإنجليزية. لا اتصال إنترنت ولا توليد صور في هذا الوضع — يحتاج ربط الإدارة لمفتاح AI_API_KEY.'}</p>
   <button class="btn ghost small" onclick="clearAI()">مسح سجل محادثتي</button></div>
  <div class="card chat-box"><div class="chat-msgs" id="ai-msgs">
-  ${j.messages.length?j.messages.map(m=>`<div class="bubble ${m.role==='user'?'mine':''}"><b class="small" style="color:var(--neon)">${m.role==='user'?'أنت':'⬢ مساعد TEAM BEN 10'}</b><p style="white-space:pre-wrap;margin:6px 0">${esc(m.content)}</p></div>`).join(''):'<div class="empty">اسألني عن الأومنيتريكس، التحولات، أو طريقة استخدام المقر. جرّب: «ما هو الأومنيتريكس؟»</div>'}
+  ${j.messages.length?j.messages.map(m=>`<div class="bubble ${m.role==='user'?'mine':''}"><b class="small" style="color:var(--neon)">${m.role==='user'?'أنت':'⬢ مساعد TEAM BEN 10'}</b><p style="white-space:pre-wrap;margin:6px 0">${esc(m.content)}</p></div>`).join(''):emptyState('⬢','اسألني عن الأومنيتريكس، التحولات، أو طريقة استخدام المقر')}
  </div>
- <form class="chat-input" onsubmit="return sendAI(event)"><textarea id="ai-text" rows="1" maxlength="4000" placeholder="اكتب سؤالك بالعربية أو الإنجليزية…"></textarea><button class="btn">إرسال</button></form></div>`;
+ <div class="feature-chips" aria-label="أسئلة مقترحة">${['ما هو الأومنيتريكس؟','من هو هيت بلاست؟','كيف أنشر منشوراً؟','كيف يعمل التوثيق؟'].map(q=>`<button type="button" class="chip" onclick="document.getElementById('ai-text').value='${q}';document.getElementById('ai-text').focus()">${q}</button>`).join('')}</div>
+ <form class="chat-input" onsubmit="return sendAI(event)"><textarea id="ai-text" rows="1" maxlength="4000" aria-label="سؤالك لمساعد AI" placeholder="اكتب سؤالك بالعربية أو الإنجليزية…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit();}"></textarea><button class="btn">إرسال</button></form></div>`;
  const box=$('#ai-msgs');box.scrollTop=box.scrollHeight;
 }
 async function sendAI(e){e.preventDefault();const text=$('#ai-text').value.trim();if(!text)return false;
@@ -404,11 +535,11 @@ async function clearAI(){if(!confirm('مسح سجل محادثة AI الخاصة
 async function viewNotifications(main){
  const j=await api('GET','/api/notifications');
  main.innerHTML=head(t('notifications'),'<button class="btn ghost small" onclick="readAllNotifs()">قراءة الكل</button>')+
- (j.notifications.length?j.notifications.map(n=>`<div class="card" style="margin-bottom:10px;${n.read?'opacity:.65':'border-color:var(--neon)'}">
-   <div class="row"><b>${esc(n.title)}</b><span class="muted small">${timeAgo(n.createdAt)}</span><div class="spacer"></div>
+ (j.notifications.length?j.notifications.map(n=>`<div class="card fade-in" style="margin-bottom:10px;${n.read?'opacity:.65':'border-color:var(--line2)'}">
+   <div class="row"><span class="notif-ic" aria-hidden="true">${({like:'💚',comment:'💬',reply:'↩',follow:'👥',mention:'@',dm:'✉',share:'↗',verified:'✔',role:'⬢',announcement:'📣',report:'⚑',registration:'🆕',approved:'🎉',warning:'⚠',mute:'🔇',chat_reply:'💬'})[n.type]||'🔔'}</span><b>${esc(n.title)}</b><span class="muted small">${relTime(n.createdAt)}</span><div class="spacer"></div>
    ${!n.read?`<button class="icon-btn" onclick="readNotif(${n.id})">تعليم كمقروء</button>`:''}
    <button class="icon-btn" aria-label="حذف الإشعار" onclick="deleteNotif(${n.id})">🗑</button></div>
-   ${n.body?`<p class="muted" style="margin:6px 0">${esc(n.body)}</p>`:''}</div>`).join(''):`<div class="card empty">${t('empty')}</div>`);
+   ${n.body?`<p class="muted" style="margin:6px 0">${esc(n.body)}</p>`:''}</div>`).join(''):emptyState('🔔','لا إشعارات بعد — ستظهر هنا الإعجابات والتعليقات والمنشن'));
 }
 async function refreshUnread(){try{const j=await api('GET','/api/me');state.unread=j.unread;}catch{}}
 async function readAllNotifs(){await api('POST','/api/notifications/read-all',{});state.unread=0;renderShell();}
@@ -429,6 +560,7 @@ function showGuide(){
   const d=document.createElement('div');d.className='modal-bg';
   d.innerHTML=`<div class="modal card fade-in" role="dialog" aria-modal="true" aria-label="دليل الاستخدام">
    <div class="row"><img class="logo-img sm" src="/assets/logo.jpg" alt="شعار TEAM BEN 10"><h2 style="margin:0">دليل TEAM BEN 10</h2><span class="muted">${step+1} / ${GUIDE.length}</span></div>
+   <div class="progress" role="progressbar" aria-valuemin="1" aria-valuemax="${GUIDE.length}" aria-valuenow="${step+1}" aria-label="تقدم الدليل"><i style="width:${Math.round((step+1)/GUIDE.length*100)}%"></i></div>
    <h3 style="color:var(--neon)">${GUIDE[step][0]}</h3><p style="line-height:1.9">${GUIDE[step][1]}</p>
    <div class="row"><button class="btn ghost" onclick="finishGuide()">تخطي</button><div class="spacer"></div>
    ${step>0?'<button class="btn ghost" id="g-prev">السابق</button>':''}
@@ -490,13 +622,13 @@ async function viewAdmin(main){
  const isDev=state.me.role==='developer'||state.canManageRanks;
  main.innerHTML=head(t('admin'))+`
  ${!ov.rankAdminConfigured?'<div class="card" style="margin-bottom:14px;border-color:var(--warn)"><b>تنبيه:</b> متغير RANK_ADMIN_USERNAMES غير مضبوط في بيئة النشر بعد، فتعمل القيم الافتراضية المدمجة: <span dir="ltr">l2b.l, alzhrani.702.2</span> فقط لوضع الرتب. اضبطه صراحة عند النشر.</div>':''}
- ${!ov.ownerSetupCodeConfigured?'<div class="card" style="margin-bottom:14px;border-color:var(--warn)"><b>تنبيه أمان:</b> OWNER_SETUP_CODE غير مضبوط. يجب أن يسجّل فارس (<span dir="ltr">alzhrani.702.2</span>) وآدم (<span dir="ltr">l2b.l</span>) حسابيهما فوراً وقبل مشاركة الرابط، حتى لا ينتحل أحد اسميهما.</div>':''}
+ <div class="card" style="margin-bottom:14px;border-color:var(--warn)"><b>تنبيه:</b> لا يوجد رمز إعداد مالكين بقرار فارس. يجب أن يسجّل فارس (<span dir="ltr">alzhrani.702.2</span>) وآدم (<span dir="ltr">l2b.l</span>) حسابيهما فوراً وقبل مشاركة الرابط، حتى لا ينتحل أحد اسميهما.</div>
  <div class="grid cols4" style="margin-bottom:16px">
   ${[['أعضاء معتمدون',ov.stats.members],['طلبات معلقة',ov.stats.pending],['منشورات',ov.stats.posts],['بلاغات مفتوحة',ov.stats.openReports],['موثقون',ov.stats.verified],['متصلون الآن',ov.stats.online],['تعليقات',ov.stats.comments],['رسائل',ov.stats.messages]].map(([l,v])=>`<div class="card stat"><b>${v}</b>${l}</div>`).join('')}
  </div>
  <div class="card" style="margin-bottom:16px"><h3>حالة الخدمات الخارجية (بصدق)</h3>
   <p class="muted">مساعد AI: ${ov.services.aiExternal?'مفتاح مضبوط من الإدارة ('+esc(ov.services.aiModel)+') — يُتحقق عند أول رد ناجح':'<b>غير متصل</b> — يعمل بالوضع المحلي، يحتاج ربطك لمفتاح AI_API_KEY'}<br>
-  بريد استعادة كلمة المرور: ${ov.services.emailWebhook?'webhook مضبوط من الإدارة':'<b>غير متصل</b> — استخدم توليد رابط إعادة التعيين من هذه اللوحة، أو اربط EMAIL_WEBHOOK_URL'}<br>
+  استعادة كلمة المرور: <b>غير موجودة</b> بقرار فارس — من ينسى كلمة مروره لا يستطيع استعادتها، وتغييرها متاح من الإعدادات بعد الدخول فقط.<br>
   توليد الصور: <b>غير متصل</b> — لا توجد خدمة توليد صور مربوطة.<br>
   النظام: Node ${esc(ov.system.node)} · قاعدة ${esc(ov.system.dbFile)} · مدة التشغيل ${ov.system.uptimeSec} ثانية</p>
   ${isDev?'<a class="btn ghost small" href="/api/admin/backup" download>⬇ نسخة احتياطية JSON</a>':''}</div>
@@ -508,8 +640,7 @@ async function viewAdmin(main){
    <td>${state.canManageRanks?`<select id="role-${u.id}" style="margin:0;min-width:130px">${['member','moderator','developer'].map(r=>`<option value="${r}" ${u.role===r?'selected':''}>${roleLabel(r)}</option>`).join('')}</select><button class="btn small" onclick="setRole(${u.id})">وضع الرتبة</button>`:roleLabel(u.role)}</td>
    <td><div class="row">
     ${u.status==='pending'?`<button class="btn small" onclick="adminUser(${u.id},'approve')">قبول</button><button class="btn danger small" onclick="adminUser(${u.id},'reject')">رفض</button>`:''}
-    ${isDev?`<button class="btn ghost small" onclick="toggleVerify(${u.id},${u.verified?'false':'true'})">${u.verified?'إزالة التوثيق':'✔ توثيق'}</button>
-    <button class="btn ghost small" onclick="resetLink(${u.id})">رابط إعادة كلمة مرور</button>`:''}
+    ${isDev?`<button class="btn ghost small" onclick="toggleVerify(${u.id},${u.verified?'false':'true'})">${u.verified?'إزالة التوثيق':'✔ توثيق'}</button>` :''}
     <button class="btn ghost small" onclick="muteUser(${u.id})">كتم</button>
     <button class="btn ghost small" onclick="warnUser(${u.id})">تحذير</button>
     ${isDev&&u.id!==state.me.id?`<button class="btn danger small" onclick="banUser(${u.id},'${u.status==='banned'?'approved':'banned'}')">${u.status==='banned'?'رفع الحظر':'حظر'}</button>`:''}
@@ -539,7 +670,6 @@ async function toggleVerify(id,verified){const reason=verified?prompt('سبب ا
 async function muteUser(id){const mins=prompt('مدة الكتم بالدقائق (0 لرفع الكتم):','60');if(mins===null)return;try{await api('PATCH',`/api/admin/users/${id}`,{mutedMinutes:Number(mins)});toast('تم');renderShell();}catch(e){toast(e.message);}}
 async function warnUser(id){const reason=prompt('سبب التحذير:','');if(reason===null)return;try{await api('PATCH',`/api/admin/users/${id}`,{warn:true,warnReason:reason});toast('تم إرسال التحذير');renderShell();}catch(e){toast(e.message);}}
 async function banUser(id,status){if(!confirm(status==='banned'?'حظر هذا العضو؟':'رفع الحظر؟'))return;try{await api('PATCH',`/api/admin/users/${id}`,{status});renderShell();}catch(e){toast(e.message);}}
-async function resetLink(id){try{const j=await api('POST',`/api/admin/users/${id}/reset-link`,{});prompt(j.note+' انسخ الرابط:',location.origin+j.resetPath);}catch(e){toast(e.message);}}
 async function resolveReport(id,status){try{await api('PATCH',`/api/admin/reports/${id}`,{status});renderShell();}catch(e){toast(e.message);}}
 async function publishAnnouncement(){try{await api('POST','/api/admin/announcements',{title:$('#ann-title').value,body:$('#ann-body').value});toast('تم نشر الإعلان');renderShell();}catch(e){toast(e.message);}}
 async function saveSiteSettings(){try{await api('PATCH','/api/admin/settings',{siteName:$('#site-name').value,welcome:$('#site-welcome').value,registrationOpen:$('#site-reg').checked});toast('تم الحفظ');}catch(e){toast(e.message);}}
